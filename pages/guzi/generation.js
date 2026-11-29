@@ -5,7 +5,7 @@ import { accountKey } from '../../utils/pet-store';
 export const PROMPT_LIMIT = 2000;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const DEMO_IMAGE = '/pages/guzi/assets/avatar-demo.jpg';
-export const DEFAULT_PROMPT = '把照片里的宠物画成可爱的 Q 版卡通头像，保留毛色、花纹和眼睛特征。正面居中，完整露出耳朵，浅紫色背景，线条干净，不要文字。';
+export const DEFAULT_PROMPT = '';
 const endpoint = `${config.apiBaseUrl.replace(/\/$/, '')}/api/miniprogram/image-generations`;
 
 export function normalizePrompt(value) {
@@ -16,9 +16,10 @@ export function normalizePrompt(value) {
 // keep its identity so retries resume it instead of charging for a second image.
 export function createGeneration({ photoPath, prompt, style = '', onStage = () => {} }) {
   const token = wx.getStorageSync('miniprogram_token') || '';
-  const key = accountKey('guzi-generation');
+  const storageName = style ? `guzi-generation:${style}` : 'guzi-generation';
+  const key = accountKey(storageName);
   let stopped = false, timer, transport, rejectTask, settled = false;
-  const activeAccount = () => token && wx.getStorageSync('miniprogram_token') === token && accountKey('guzi-generation') === key;
+  const activeAccount = () => token && wx.getStorageSync('miniprogram_token') === token && accountKey(storageName) === key;
   let record;
   const promise = new Promise((resolve, reject) => {
     rejectTask = reject;

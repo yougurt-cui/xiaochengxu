@@ -3,22 +3,43 @@ import { accountKey } from '../../utils/pet-store';
 import { shareCard } from '../../utils/share';
 import { requireSession, api } from '../../api/miniprogram';
 
+const STYLE_CARDS = [
+  { id: 'felt', name: '毛毡', description: '风格参考 · 以生成结果为准', image: 'assets/styles/felt-relief.jpg' },
+  // User-selected reference artwork for the provider's current style IDs.
+  // These previews do not change the template requested from the provider.
+  { id: 'washi-collage', name: '手工撕纸拼贴', description: '风格参考 · 以生成结果为准', image: 'assets/styles/japanese-ink.jpg' },
+  { id: 'naive-hand-drawn', name: '复古角色绘本', description: '风格参考 · 以生成结果为准', image: 'assets/styles/korean-flat.jpg' },
+  { id: 'japanese-ink', name: '日系自由线描', description: '松弛线条 · 艺术留白', image: 'assets/styles/japanese-ink.jpg' },
+  { id: 'korean-flat', name: '韩式复古扁平插画', description: '几何色块 · 复古撞色', image: 'assets/styles/korean-flat.jpg' },
+  { id: 'lifestyle-doodle', name: '生活涂鸦插画', description: '搞怪日常 · 夸张表情', image: 'assets/styles/lifestyle-doodle.jpg' },
+  { id: 'felt-relief', name: '毛毡浮雕', description: '蓬松羊毛 · 立体手作', image: 'assets/styles/felt-relief.jpg' },
+];
+
 Page({
   data: {
     state: 'editing', photoPath: '', originalPath: '', prompt: DEFAULT_PROMPT,
-    promptValid: true, promptCount: Array.from(DEFAULT_PROMPT).length, promptLimit: PROMPT_LIMIT,
+    promptValid: !!DEFAULT_PROMPT.trim(), promptCount: Array.from(DEFAULT_PROMPT).length, promptLimit: PROMPT_LIMIT,
     mode: 'prompt', badgeStyles: [], badgeStyle: '', badgeName: '',
-    promptStyles: [], selectedStyle: '', stylesLoading: false, stylesError: false,
+    selectedBadgeIds: [], results: [], activeResult: 0, completedCount: 0, batchRunning: false, batchSaving: false, hasUnfinished: false,
+    stylesLoading: false, stylesError: false,
     demoImage: DEMO_IMAGE, resultPath: '', resultSaved: false, isDemo: false, preview: 'badge',
     choosing: false, saving: false, sharing: false, inputFocused: false, error: '', generationLabel: '正在生成卡通头像…',
   },
   onLoad() { this._alive = true; this.loadPromptStyles(); },
   onShow() {
+    if (this._resultAccount && this._resultAccount !== accountKey('guzi-batch')) {
+      if (this._task) this._task.cancel();
+      this._resultAccount = null;
+      this.setData({ results: [], completedCount: 0, hasUnfinished: false, resultPath: '', resultSaved: false, state: 'editing' });
+    }
     this.updateLeaveAlert();
     if (this._albumSettingsReturn) this._albumSettingsReturn();
   },
+  hasUnsavedResults() {
+    return this.data.results.length ? this.data.results.some(item => item.imagePath && !item.saved) : this.data.resultPath && !this.data.resultSaved;
+  },
   updateLeaveAlert() {
-    if (this.data.resultPath && !this.data.resultSaved) {
+    if (this.hasUnsavedResults()) {
       if (wx.enableAlertBeforeUnload) wx.enableAlertBeforeUnload({
         message: '头像还未保存，离开后将无法再次下载。确定离开吗？',
       });
@@ -28,7 +49,7 @@ Page({
     if (this._leaving) return;
     this._leaving = true;
     try {
-      if (this.data.resultPath && !this.data.resultSaved) {
+      if (this.hasUnsavedResults()) {
         const confirmed = await new Promise(resolve => wx.showModal({
           title: '头像还未保存', content: '离开后将无法再次下载本次生成的头像，确定离开吗？',
           confirmText: '仍然离开', cancelText: '留下保存',
@@ -47,19 +68,25 @@ Page({
     this.setData({ stylesLoading: true, stylesError: false });
     try {
       const result = await api('/image-generations/prompts');
-      if (!Array.isArray(result.items) || !result.items.length || result.items.some(item =>
-        !item || typeof item.id !== 'string' || typeof item.name !== 'string' ||
-        typeof item.prompt !== 'string' || !item.prompt.trim() || Array.from(item.prompt).length > PROMPT_LIMIT)) {
-        throw new Error('Invalid prompt list');
-      }
       if (this._alive) {
-        const first = result.items[0];
-        const defaults = !this._promptTouched && this.data.state === 'editing'
-          ? { prompt: first.prompt, promptCount: Array.from(first.prompt).length, promptValid: true, selectedStyle: first.id }
-          : {};
-        const badgeStyles = Array.isArray(result.badge_styles) ? result.badge_styles : [];
+        const available = Array.isArray(result.badge_styles) ? result.badge_styles : [];
+        // The API owns availability, naming and previews. Local artwork is optional metadata,
+        // never an allowlist: providers can add or replace styles independently.
+        const supported = available.filter((item, index) => item && item.available !== false && typeof item.id === 'string' && item.id &&
+          available.findIndex(other => other && other.id === item.id) === index).map(item => {
+          const card = STYLE_CARDS.find(value => value.id === item.id);
+          const previewUrl = typeof item.preview_url === 'string' && /^https:\/\//i.test(item.preview_url.trim()) ? item.preview_url.trim() : '';
+          return { id: item.id, name: item.name || (card && card.name) || '预设风格',
+            description: typeof item.description === 'string' && item.description.trim() ? item.description.trim() : card ? card.description : '按所选模板生成',
+            image: previewUrl || (card ? card.image : '') };
+        });
+        const selectedBadgeIds = this._badgeTouched
+          ? this.data.selectedBadgeIds.filter(id => supported.some(item => item.id === id))
+          : supported.slice(0, 1).map(item => item.id);
+        const badgeStyles = supported.map(item => ({ ...item, selected: selectedBadgeIds.includes(item.id) }));
         const badge = badgeStyles.find(item => item.id === this.data.badgeStyle) || badgeStyles[0];
-        this.setData({ promptStyles: result.items, ...defaults, badgeStyles,
+        this.setData({ badgeStyles, selectedBadgeIds,
+          ...(!this._modeTouched && badgeStyles.length ? { mode: 'badge' } : {}),
           badgeStyle: badge ? badge.id : '', badgeName: badge ? badge.name : '' });
       }
     } catch (_) {
@@ -69,19 +96,23 @@ Page({
     }
   },
   setMode(event) {
-    if (this.data.state !== 'editing') return;
-    this.setData({ mode: event.currentTarget.dataset.mode, error: '', inputFocused: false });
+    const mode = event.currentTarget.dataset.mode;
+    if (this.data.state !== 'editing' || !['badge', 'prompt'].includes(mode) || mode === this.data.mode) return;
+    this._modeTouched = true;
+    if (this.data.inputFocused) wx.hideKeyboard();
+    this.setData({ mode, error: '', inputFocused: false });
   },
   selectBadgeStyle(event) {
-    const style = this.data.badgeStyles.find(item => item.id === event.currentTarget.dataset.id);
-    if (style) this.setData({ badgeStyle: style.id, badgeName: style.name, error: '' });
-  },
-  selectPromptStyle(event) {
-    const style = this.data.promptStyles.find(item => item.id === event.currentTarget.dataset.id);
-    if (!style || this.data.state !== 'editing') return;
-    this._promptTouched = true;
-    this.setData({ prompt: style.prompt, promptCount: Array.from(style.prompt).length,
-      promptValid: true, selectedStyle: style.id, error: '' });
+    if (this.data.state !== 'editing') return;
+    const id = event.currentTarget.dataset.id;
+    if (!this.data.badgeStyles.some(item => item.id === id)) return;
+    let ids = this.data.selectedBadgeIds;
+    if (ids.includes(id)) ids = ids.filter(value => value !== id);
+    else if (ids.length < 2) ids = [...ids, id];
+    else { wx.showToast({ title: '最多选两种，请先取消一种', icon: 'none' }); return; }
+    this._badgeTouched = true;
+    this.setData({ selectedBadgeIds: ids, badgeStyle: ids[0] || '', error: '',
+      badgeStyles: this.data.badgeStyles.map(item => ({ ...item, selected: ids.includes(item.id) })) });
   },
   onUnload() {
     this._alive = false;
@@ -91,8 +122,7 @@ Page({
   onShareAppMessage() { return shareCard('给毛孩子生成专属谷子', '/pages/guzi/index'); },
   onPromptInput(event) {
     const prompt = normalizePrompt(event.detail.value);
-    this._promptTouched = true;
-    this.setData({ selectedStyle: '', prompt, promptValid: !!prompt.trim(), promptCount: Array.from(prompt).length, error: '' });
+    this.setData({ prompt, promptValid: !!prompt.trim(), promptCount: Array.from(prompt).length, error: '' });
     return prompt;
   },
   onPromptFocus() { this.setData({ inputFocused: true }); },
@@ -141,7 +171,8 @@ Page({
     });
   },
   async generate() {
-    if (this._task || this.data.state === 'generating' || this.data.choosing) return;
+    if (this._task || this._batchRunning || this.data.state === 'generating' || this.data.choosing) return;
+    if (this.data.mode === 'badge') return this.generateBatch();
     if (!this.data.photoPath) return this.choosePhoto();
     const badge = this.data.mode === 'badge';
     if (badge && this.data.badgeStyles.find(item => item.id === this.data.badgeStyle)?.available === false) {
@@ -154,7 +185,7 @@ Page({
     }
     if (!requireSession()) return;
     wx.hideKeyboard();
-    this.setData({ state: 'generating', inputFocused: false, error: '', generationLabel: badge ? '正在转绘宠物徽章…' : '正在生成卡通头像…' });
+    this.setData({ results: [], completedCount: 0, hasUnfinished: false, state: 'generating', inputFocused: false, error: '', generationLabel: badge ? '正在转绘宠物徽章…' : '正在生成卡通头像…' });
     wx.pageScrollTo({ scrollTop: 0, duration: 0 });
     let task;
     try {
@@ -178,7 +209,107 @@ Page({
       if (this._task === task) this._task = null;
     }
   },
+  async generateBatch() {
+    if (this._batchRunning || this._task || this.data.saving || this.data.batchSaving) return;
+    if (!this.data.photoPath) return this.choosePhoto();
+    if (!requireSession()) return;
+    if (!this.data.selectedBadgeIds.length || this.data.selectedBadgeIds.length > 2) {
+      this.setData({ error: '请选择 1–2 种风格' }); return;
+    }
+    if (this.data.state === 'editing') {
+      const results = this.data.badgeStyles.filter(item => this.data.selectedBadgeIds.includes(item.id))
+        .map(item => ({ ...item, status: 'waiting', imagePath: '', saved: false, error: '' }));
+      this.setData({ results, activeResult: 0, completedCount: 0, resultPath: '', resultSaved: false });
+    }
+    this._batchRunning = true;
+    const account = accountKey('guzi-batch');
+    this._resultAccount = account;
+    this.setData({ state: this.data.completedCount ? 'success' : 'generating', batchRunning: true, error: '', inputFocused: false });
+    wx.hideKeyboard();
+    wx.pageScrollTo({ scrollTop: 0, duration: 0 });
+    try {
+      for (let index = 0; index < this.data.results.length; index++) {
+        if (!this._alive || accountKey('guzi-batch') !== account) break;
+        const item = this.data.results[index];
+        if (item.status === 'succeeded') continue;
+        this.patchResult(index, { status: 'generating', error: '' });
+        const task = createGeneration({ photoPath: this.data.photoPath, prompt: '', style: item.id,
+          onStage: stage => { if (this._alive && stage === 'preparing') this.patchResult(index, { status: 'preparing' }); } });
+        this._task = task;
+        try {
+          const result = await task.promise;
+          if (!this._alive || accountKey('guzi-batch') !== account) break;
+          if (!result.imagePath) throw new Error('未能获取生成结果，请重试');
+          this.patchResult(index, { status: 'succeeded', imagePath: result.imagePath, taskId: result.taskId, saved: false });
+          if (!this.data.resultPath) this.activateResult(index);
+          this.updateLeaveAlert();
+        } catch (error) {
+          if (this._alive && !error.cancelled) this.patchResult(index, { status: 'failed', error: error.message || '暂时无法生成，请重试' });
+          // A transport failure can leave a paid task running. Resume that task
+          // before submitting the next style; never overwrite its request identity.
+          break;
+        } finally { if (this._task === task) this._task = null; }
+      }
+    } finally {
+      this._batchRunning = false;
+      if (this._alive) {
+        this.setData({ batchRunning: false, state: accountKey('guzi-batch') !== account ? 'editing' : this.data.completedCount ? 'success' : 'generating' });
+        this.updateLeaveAlert();
+      }
+    }
+  },
+  patchResult(index, patch) {
+    const results = this.data.results.map((item, position) => position === index ? { ...item, ...patch } : item);
+    this.setData({ results, completedCount: results.filter(item => item.status === 'succeeded').length,
+      hasUnfinished: results.some(item => item.status !== 'succeeded') });
+  },
+  activateResult(index) {
+    const item = this.data.results[index];
+    if (!item || !item.imagePath) return;
+    this.setData({ activeResult: index, resultPath: item.imagePath, resultSaved: item.saved, isDemo: false });
+  },
+  selectResult(event) {
+    if (this.data.saving || this.data.batchSaving || this.data.sharing) return;
+    this.activateResult(Number(event.currentTarget.dataset.index));
+  },
+  onResultTouchStart(event) {
+    const touch = event.touches && event.touches[0];
+    this._resultTouch = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  },
+  onResultTouchEnd(event) {
+    const start = this._resultTouch;
+    const end = event.changedTouches && event.changedTouches[0];
+    this._resultTouch = null;
+    if (!start || !end || this.data.saving || this.data.batchSaving || this.data.sharing) return;
+    const dx = end.clientX - start.x, dy = end.clientY - start.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+    const index = this.data.activeResult + (dx < 0 ? 1 : -1);
+    this.activateResult(index);
+  },
+  viewCompleted() {
+    const index = this.data.results.findIndex(item => item.status === 'succeeded');
+    if (index < 0) return;
+    this.activateResult(index);
+    this.setData({ state: 'success' });
+  },
+  async saveAll() {
+    if (this.data.batchSaving || this.data.saving || this.data.sharing) return;
+    const active = this.data.activeResult;
+    this.setData({ batchSaving: true });
+    try {
+      for (let index = 0; index < this.data.results.length && this._alive; index++) {
+        const item = this.data.results[index];
+        if (!item.imagePath || item.saved) continue;
+        this.activateResult(index);
+        await this.saveImage();
+        if (!this.data.results[index].saved) break;
+      }
+    } finally {
+      if (this._alive) { this.activateResult(active); this.setData({ batchSaving: false }); }
+    }
+  },
   recreate() {
+    if (this._batchRunning || this.data.saving || this.data.batchSaving) return;
     this.setData({ state: 'editing', error: '' });
     wx.pageScrollTo({ scrollTop: 0, duration: 0 });
   },
@@ -188,7 +319,7 @@ Page({
     if (state !== 'success' || !resultPath) return;
     wx.previewImage({
       current: resultPath,
-      urls: [resultPath],
+      urls: this.data.results.length ? this.data.results.filter(item => item.imagePath).map(item => item.imagePath) : [resultPath],
       showmenu: true,
       fail: () => {
         if (this._alive) wx.showToast({ title: '图片预览失败，请重试', icon: 'none' });
@@ -202,22 +333,33 @@ Page({
     const account = accountKey('guzi-share');
     this.setData({ sharing: true });
     try {
-      // Copy rather than move the temporary result: returning must preserve the preview.
-      if (!this._shareImage || this._shareImage.source !== source || this._shareImage.account !== account) {
-        const info = await new Promise((resolve, reject) => wx.getImageInfo({ src: source, success: resolve, fail: reject }));
+      let sources = [source];
+      const completed = this.data.results.filter(item => item.imagePath);
+      if (completed.length > 1) {
+        const choice = await new Promise(resolve => wx.showActionSheet({
+          itemList: ['分享当前作品', '分享两张作品'],
+          success: result => resolve(result.tapIndex), fail: () => resolve(-1),
+        }));
+        if (choice < 0 || !this._alive) return;
+        if (choice === 1) sources = completed.map(item => item.imagePath);
+      }
+      const imagePaths = [];
+      for (const imageSource of sources) {
+        // Keep the local results intact when returning from the composer.
+        const info = await new Promise((resolve, reject) => wx.getImageInfo({ src: imageSource, success: resolve, fail: reject }));
         const extension = { jpeg: 'jpg', jpg: 'jpg', png: 'png' }[String(info.type).toLowerCase()];
         if (!extension) throw new Error('图片格式不支持');
         const path = `${wx.env.USER_DATA_PATH}/guzi-post-${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
-        await new Promise((resolve, reject) => wx.getFileSystemManager().copyFile({ srcPath: source, destPath: path, success: resolve, fail: reject }));
-        this._shareImage = { source, account, path };
+        await new Promise((resolve, reject) => wx.getFileSystemManager().copyFile({ srcPath: imageSource, destPath: path, success: resolve, fail: reject }));
+        imagePaths.push(path);
       }
       if (!this._alive || account !== accountKey('guzi-share')) return;
-      const imagePath = this._shareImage.path;
+      const imagePath = imagePaths[0];
       if (wx.disableAlertBeforeUnload) wx.disableAlertBeforeUnload();
       await new Promise((resolve, reject) => wx.navigateTo({
         url: '/pages/release/index?source=guzi',
         success: result => {
-          result.eventChannel.emit('guziResult', { imagePath, account, resultSaved: this.data.resultSaved });
+          result.eventChannel.emit('guziResult', { imagePath, imagePaths, account, resultSaved: !this.hasUnsavedResults() });
           resolve();
         },
         fail: reject,
@@ -315,6 +457,8 @@ Page({
       await new Promise((resolve, reject) => wx.saveImageToPhotosAlbum({ filePath, success: resolve, fail: reject }));
       if (this._alive && this.data.resultPath === source) {
         this.setData({ resultSaved: true });
+        const index = this.data.results.findIndex(item => item.imagePath === source);
+        if (index >= 0) this.patchResult(index, { saved: true });
         this.updateLeaveAlert();
       }
       if (this._alive) wx.showToast({ title: this.data.isDemo ? '示例已保存' : '已保存到相册', icon: 'success' });

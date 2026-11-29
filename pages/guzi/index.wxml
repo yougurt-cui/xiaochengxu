@@ -1,8 +1,8 @@
-<view class="guzi-page {{state === 'editing' ? 'editing-page' : ''}} {{state === 'generating' ? 'generating-page' : ''}} {{state === 'success' ? 'result-page' : ''}} {{inputFocused ? 'keyboard-open' : ''}}">
+<view class="guzi-page {{state === 'editing' || mode === 'badge' ? 'multi-style-page' : ''}} {{state === 'editing' ? 'editing-page' : ''}} {{state === 'generating' ? 'generating-page' : ''}} {{state === 'success' ? 'result-page' : ''}} {{inputFocused ? 'keyboard-open' : ''}}">
   <view class="guzi-header"><page-header title="生成谷子" back custom-back bind:back="leavePage" /></view>
   <view class="guzi-body">
     <block wx:if="{{state === 'editing'}}">
-      <view class="guzi-title">{{photoPath ? '这次，让它成为主角' : '让可爱，有“徽”可藏'}}</view>
+      <view wx:if="{{!photoPath}}" class="guzi-title">让可爱，有“徽”可藏</view>
       <view wx:if="{{!photoPath}}" class="guzi-card upload-card">
         <view class="badge-example">
           <view class="badge-mockup">
@@ -16,41 +16,54 @@
           <text class="upload-format">JPG / PNG · 10MB 内</text>
         </button>
       </view>
-      <view wx:else class="guzi-card photo-card">
-        <view class="photo-wrap">
-          <image class="selected-photo" src="{{photoPath}}" mode="aspectFill" />
-          <button class="icon-button crop-button" bindtap="recropPhoto" aria-label="裁剪照片"><image src="assets/crop.svg" /></button>
-        </view>
-        <button class="icon-button replace-button" bindtap="choosePhoto" disabled="{{choosing}}" aria-label="更换照片"><image src="assets/replace.svg" /></button>
+      <view wx:else class="guzi-card compact-photo">
+        <image src="{{photoPath}}" mode="aspectFill" /><text>宠物照片</text>
+        <button bindtap="choosePhoto" disabled="{{choosing}}">更换</button><button bindtap="recropPhoto">裁剪</button>
       </view>
       <view class="guzi-card prompt-card">
         <view wx:if="{{badgeStyles.length}}" class="style-tags mode-tabs">
-          <button class="style-tag {{mode === 'prompt' ? 'active' : ''}}" data-mode="prompt" bindtap="setMode">自定义头像</button>
           <button class="style-tag {{mode === 'badge' ? 'active' : ''}}" data-mode="badge" bindtap="setMode">徽章转绘</button>
+          <button class="style-tag {{mode === 'prompt' ? 'active' : ''}}" data-mode="prompt" bindtap="setMode">自定义头像</button>
         </view>
-        <view wx:if="{{mode === 'badge'}}">
-          <text class="card-title">选择徽章风格</text>
-          <view class="style-tags badge-styles">
-            <button wx:for="{{badgeStyles}}" wx:key="id" class="style-tag {{badgeStyle === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="selectBadgeStyle">{{item.name}}{{item.available === false ? '（待配置）' : ''}}</button>
-          </view>
-        </view>
-        <block wx:else>
-          <text class="card-title">风格描述</text>
-          <view wx:if="{{promptStyles.length || stylesLoading || stylesError}}" class="style-tags">
-            <button wx:for="{{promptStyles}}" wx:key="id" class="style-tag {{selectedStyle === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="selectPromptStyle" aria-label="{{item.name}}，{{selectedStyle === item.id ? '已选中' : '未选中'}}">{{item.name}}</button>
+        <view class="mode-content">
+          <view wx:if="{{mode === 'badge'}}" class="badge-panel">
+            <button wx:if="{{stylesError}}" class="style-tag" bindtap="loadPromptStyles">重新加载风格</button>
             <text wx:if="{{stylesLoading}}" class="small-label">加载风格中…</text>
-            <button wx:elif="{{stylesError}}" class="style-tag" bindtap="loadPromptStyles">重试加载风格</button>
+            <text class="style-help">最多选 2 种，每种生成 1 张 · 图片为效果示例</text>
+            <view class="style-grid">
+              <button wx:for="{{badgeStyles}}" wx:key="id" class="style-card {{item.selected ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectBadgeStyle" aria-label="{{item.name}}，{{item.selected ? '已选中' : '未选中'}}">
+                <view class="style-check">{{item.selected ? '✓' : ''}}</view>
+                <image wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFit" /><view wx:else class="style-placeholder"><text>✦</text><text>效果示例待补充</text></view><text class="style-name">{{item.name}}</text><text class="style-description">{{item.description}}</text>
+              </button>
+            </view>
           </view>
-          <view class="prompt-editor">
-            <textarea class="prompt-input" value="{{prompt}}" auto-height="{{false}}" maxlength="-1" placeholder="描述你想要的头像" bindinput="onPromptInput" bindfocus="onPromptFocus" bindblur="onPromptBlur" cursor-spacing="100" show-confirm-bar="{{false}}" />
+          <view wx:else class="custom-panel">
+            <text class="card-title">想把毛孩子画成什么样？</text>
+            <text class="prompt-guide">可以从画风、穿着动作、场景和配色说起，再补充想保留或不要的细节。不必全部填写。</text>
+            <view class="prompt-editor">
+              <textarea class="prompt-input" value="{{prompt}}" focus="{{inputFocused}}" auto-height="{{false}}" maxlength="-1" placeholder="例如：水彩绘本风，毛孩子戴着草帽坐在花园里，奶油黄和浅绿色调。保留额头花纹和圆眼睛，不要文字。" bindinput="onPromptInput" bindfocus="onPromptFocus" bindblur="onPromptBlur" cursor-spacing="100" show-confirm-bar="{{false}}" />
+            </view>
+            <text class="word-count">{{promptCount}} / {{promptLimit}}</text>
           </view>
-          <text class="word-count">{{promptCount}} / {{promptLimit}}</text>
-        </block>
-        <text wx:if="{{error}}" class="field-error">{{error}}</text>
+          <text wx:if="{{error}}" class="field-error">{{error}}</text>
+        </view>
       </view>
     </block>
     <block wx:elif="{{state === 'generating'}}">
-      <view class="generation-card">
+      <block wx:if="{{results.length}}">
+        <view class="guzi-title">可爱，正在逐张成形</view>
+        <text class="style-help">已完成 {{completedCount}} / {{results.length}} 张</text>
+        <view wx:for="{{results}}" wx:key="id" class="progress-card">
+          <image wx:if="{{item.imagePath}}" src="{{item.imagePath}}" mode="aspectFit" />
+          <view wx:else class="progress-placeholder">{{item.status === 'failed' ? '待重试' : '绘制中'}}</view>
+          <view><text class="style-name">{{item.name}}</text>
+            <text class="progress-status">{{item.status === 'succeeded' ? '已完成' : item.status === 'failed' ? '未完成' : item.status === 'waiting' ? '等待生成' : item.status === 'preparing' ? '正在准备预览…' : '生成中…'}}</text>
+            <text wx:if="{{item.error}}" class="field-error">{{item.error}}</text>
+          </view>
+        </view>
+        <text class="style-help">先完成的作品，可以先查看和保存</text>
+      </block>
+      <view wx:else class="generation-card">
         <view class="scan-photo">
           <image src="{{photoPath}}" mode="aspectFill" />
           <view class="scan-shade"></view><view class="scan-light"></view>
@@ -63,16 +76,16 @@
         <view class="guzi-title">你的专属谷子，诞生啦！</view>
         <image class="title-underline" src="assets/result/underline.svg" mode="aspectFit" aria-hidden="true" />
         <image class="title-celebrate" src="assets/result/celebrate.svg" mode="aspectFit" aria-hidden="true" />
-        <text class="result-subtitle">把爱宠变成独一无二的徽章吧～</text>
+        <text class="result-subtitle">{{results.length ? completedCount + ' / ' + results.length + ' 张已完成' : '把爱宠变成独一无二的徽章吧～'}}</text>
         <image class="heading-paw" src="assets/result/paw-purple.svg" mode="aspectFit" aria-hidden="true" />
       </view>
       <text wx:if="{{isDemo}}" class="demo-label">示例预览</text>
       <view class="preview-tabs">
-        <button class="{{preview === 'avatar' ? 'active' : ''}}" data-mode="avatar" bindtap="setPreview" aria-label="头像，{{preview === 'avatar' ? '已选中' : '未选中'}}"><image src="assets/result/user-round.svg" mode="aspectFit" />头像</button>
+        <button class="{{preview === 'avatar' ? 'active' : ''}}" data-mode="avatar" bindtap="setPreview" aria-label="头像，{{preview === 'avatar' ? '已选中' : '未选中'}}"><image src="assets/result/user-round.svg" mode="aspectFit" />原图</button>
         <button class="{{preview === 'badge' ? 'active' : ''}}" data-mode="badge" bindtap="setPreview" aria-label="58mm 徽章，{{preview === 'badge' ? '已选中' : '未选中'}}"><image src="assets/result/award.svg" mode="aspectFit" />58mm 徽章</button>
       </view>
       <view class="result-card">
-        <view class="result-artwork {{preview === 'badge' ? 'badge-preview' : 'avatar-preview'}}" bindtap="previewResult" role="button" aria-label="查看生成图片大图，可长按保存">
+        <view class="result-artwork {{preview === 'badge' ? 'badge-preview' : 'avatar-preview'}}" bindtap="previewResult" bindtouchstart="onResultTouchStart" bindtouchend="onResultTouchEnd" role="button" aria-label="查看生成图片大图，可长按保存">
           <image class="result-image {{preview === 'badge' ? 'badge' : ''}}" src="{{resultPath}}" mode="{{preview === 'badge' ? 'aspectFill' : 'aspectFit'}}" />
           <view wx:if="{{preview === 'badge'}}" class="result-gloss"></view>
           <image class="badge-celebrate" src="assets/result/badge-spark.svg" mode="aspectFit" aria-hidden="true" />
@@ -80,8 +93,18 @@
         </view>
         <view wx:if="{{preview === 'badge'}}" class="dimension"><view></view><text>58 mm</text><view></view></view>
         <text wx:else class="avatar-dimension">1 : 1 头像</text>
+        <text wx:if="{{results.length}}" class="style-name">{{results[activeResult].name}} · {{activeResult + 1}} / {{results.length}}</text>
+        <text class="style-help">AI 生成 · 徽章效果示意</text>
         <text class="preview-save-hint">点击查看大图 · 长按可保存</text>
       </view>
+      <view wx:if="{{results.length > 1}}" class="result-thumbnails">
+        <button wx:for="{{results}}" wx:key="id" class="result-thumb {{activeResult === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="selectResult" disabled="{{!item.imagePath || saving || batchSaving || sharing}}">
+          <image wx:if="{{item.imagePath || item.image}}" src="{{item.imagePath || item.image}}" mode="aspectFit" /><view wx:else class="result-placeholder">待生成</view><text>{{item.name}}</text>
+          <text class="small-label">{{item.status === 'succeeded' ? (item.saved ? '已保存' : '已完成') : item.status === 'failed' ? '未完成' : item.status === 'waiting' ? '等待生成' : '生成中…'}}</text>
+        </button>
+      </view>
+      <button wx:if="{{results.length}}" class="recreate-link" bindtap="recreate" disabled="{{sharing || batchRunning || batchSaving || saving}}">换风格再创作 ›</button>
+      <view wx:if="{{hasUnfinished && !batchRunning}}" class="batch-error"><text>部分作品未完成，已完成作品会保留。</text><button bindtap="generateBatch" disabled="{{saving || batchSaving}}">继续未完成作品</button></view>
     </block>
     <block wx:elif="{{state === 'failed'}}">
       <view class="guzi-title">这次没能画出来</view>
@@ -90,14 +113,23 @@
     </block>
   </view>
   <view wx:if="{{!inputFocused}}" class="guzi-footer">
-    <block wx:if="{{state === 'editing'}}"><button class="primary" disabled="{{!photoPath || (mode === 'badge' ? !badgeStyle : !promptValid) || choosing}}" bindtap="generate">{{photoPath ? (mode === 'badge' ? '生成宠物徽章' : '生成卡通头像') : '先上传宠物照片'}}</button></block>
-    <button wx:elif="{{state === 'generating'}}" class="primary" disabled>正在生成，请稍候</button>
+    <block wx:if="{{state === 'editing'}}">
+      <text class="selection-summary">{{mode === 'badge' ? '已选 ' + selectedBadgeIds.length + ' 种风格 · 将生成 ' + selectedBadgeIds.length + ' 张作品' : '按自定义描述生成 1 张作品'}}</text>
+      <button class="primary" disabled="{{!photoPath || (mode === 'badge' ? !selectedBadgeIds.length : !promptValid) || choosing}}" bindtap="generate">{{photoPath ? (mode === 'badge' ? '生成 ' + selectedBadgeIds.length + ' 张专属谷子' : '生成卡通头像') : '先上传宠物照片'}}</button>
+    </block>
+    <block wx:elif="{{state === 'generating'}}">
+      <button wx:if="{{completedCount}}" class="primary" bindtap="viewCompleted">查看已完成作品</button>
+      <button wx:if="{{results.length && !batchRunning}}" class="secondary" bindtap="generateBatch">继续未完成作品</button>
+      <button wx:else class="secondary" disabled>正在生成，请稍候</button>
+      <button wx:if="{{results.length && !batchRunning}}" class="secondary" bindtap="recreate">换风格再创作</button>
+    </block>
     <block wx:elif="{{state === 'success'}}">
+      <button wx:if="{{completedCount > 1}}" class="primary" bindtap="saveAll" loading="{{batchSaving}}" disabled="{{batchSaving || saving || sharing}}">保存全部 {{completedCount}} 张</button>
       <view class="result-actions">
-        <button class="secondary" loading="{{saving}}" disabled="{{saving || sharing}}" bindtap="saveImage"><image wx:if="{{!saving}}" class="result-action-icon" src="assets/result/download.svg" mode="aspectFit" />{{isDemo ? '保存图像' : '保存图像'}}</button>
-        <button class="primary" loading="{{sharing}}" disabled="{{sharing || saving}}" bindtap="showOff"><image wx:if="{{!sharing}}" class="result-action-icon" src="assets/result/wand-sparkles.svg" mode="aspectFit" />秀一下</button>
+        <button class="secondary" loading="{{saving}}" disabled="{{saving || sharing || batchSaving}}" bindtap="saveImage"><image wx:if="{{!saving}}" class="result-action-icon" src="assets/result/download.svg" mode="aspectFit" />{{results.length > 1 ? '保存当前' : '保存作品'}}</button>
+        <button class="primary" loading="{{sharing}}" disabled="{{sharing || saving || batchSaving}}" bindtap="showOff"><image wx:if="{{!sharing}}" class="result-action-icon" src="assets/result/wand-sparkles.svg" mode="aspectFit" />秀一下</button>
       </view>
-      <button class="secondary" bindtap="recreate" disabled="{{sharing}}"><image class="result-action-icon" src="assets/result/rotate-cw.svg" mode="aspectFit" />重新创作</button>
+      <button wx:if="{{!results.length}}" class="secondary" bindtap="recreate" disabled="{{sharing || batchRunning || batchSaving || saving}}"><image class="result-action-icon" src="assets/result/rotate-cw.svg" mode="aspectFit" />重新创作</button>
     </block>
     <block wx:else><button class="primary" bindtap="generate">重新尝试</button><button class="secondary" bindtap="recreate">重新创作</button></block>
   </view>

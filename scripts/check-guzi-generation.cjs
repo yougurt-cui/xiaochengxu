@@ -98,6 +98,10 @@ async function run() {
   assert.notEqual(uploads.at(-1).formData.request_id, firstForm.request_id);
   respond(uploads.at(-1), 'failed', { error: '徽章转绘失败' });
   await assert.rejects(otherBadge.promise, /徽章转绘失败/);
+  const resumeFirstStyle = badge('felt-relief');
+  assert.equal(uploads.at(-1).formData.request_id, firstForm.request_id, 'another style must not overwrite an unresolved paid request');
+  uploads.at(-1).fail();
+  await assert.rejects(resumeFirstStyle.promise);
   const switched = create();
   account = 'bob'; storage.set('miniprogram_token', 'token-b');
   uploads.at(-1).success({ statusCode: 401, data: {} });

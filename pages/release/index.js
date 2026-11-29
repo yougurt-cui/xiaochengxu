@@ -26,11 +26,12 @@ Page({
       category: fromGuzi ? 'FUNNY' : 'CHIN',
     });
     if (fromGuzi) {
-      this.getOpenerEventChannel().once('guziResult', ({ imagePath, account, resultSaved }) => {
+      this.getOpenerEventChannel().once('guziResult', ({ imagePath, imagePaths, account, resultSaved }) => {
         if (account !== accountKey('guzi-share') || !imagePath || this.data.images.length) return;
         this._fromGuzi = true;
         this._guziResultSaved = !!resultSaved;
-        this.setData({ images: [imagePath], category: 'FUNNY' });
+        const images = Array.isArray(imagePaths) ? imagePaths.filter(path => typeof path === 'string' && path).slice(0, 2) : [imagePath];
+        this.setData({ images: images.length ? images : [imagePath], category: 'FUNNY' });
       });
     }
     this._activity = query.activity || '';
