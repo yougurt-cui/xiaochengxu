@@ -55,7 +55,11 @@
         <text class="style-help">已完成 {{completedCount}} / {{results.length}} 张</text>
         <view wx:for="{{results}}" wx:key="id" class="progress-card">
           <image wx:if="{{item.imagePath}}" src="{{item.imagePath}}" mode="aspectFit" />
-          <view wx:else class="progress-placeholder">{{item.status === 'failed' ? '待重试' : '绘制中'}}</view>
+          <view wx:elif="{{item.status === 'generating' || item.status === 'preparing'}}" class="scan-photo progress-scan">
+            <image src="{{photoPath}}" mode="aspectFill" />
+            <view class="scan-shade"></view><view class="scan-light"></view>
+          </view>
+          <view wx:else class="progress-placeholder">{{item.status === 'failed' ? '待重试' : '等待生成'}}</view>
           <view><text class="style-name">{{item.name}}</text>
             <text class="progress-status">{{item.status === 'succeeded' ? '已完成' : item.status === 'failed' ? '未完成' : item.status === 'waiting' ? '等待生成' : item.status === 'preparing' ? '正在准备预览…' : '生成中…'}}</text>
             <text wx:if="{{item.error}}" class="field-error">{{item.error}}</text>

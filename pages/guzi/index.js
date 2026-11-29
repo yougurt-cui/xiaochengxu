@@ -4,6 +4,10 @@ import { shareCard } from '../../utils/share';
 import { requireSession, api } from '../../api/miniprogram';
 
 const STYLE_CARDS = [
+  { id: 'dunhuang-apsaras', name: '敦煌飞天', description: '飘逸丝带 · 敦煌古韵', image: 'assets/styles/dunhuang-apsaras.jpg' },
+  { id: 'cat-cultivator', name: '喵系修行者', description: '林间静坐 · 禅意猫生', image: 'assets/styles/cat-cultivator.jpg' },
+  { id: 'lucky-cat', name: '招财猫', description: '国风财神 · 好运连连', image: 'assets/styles/lucky-cat.jpg' },
+  { id: 'pet-attitude', name: '毛孩子有脾气', description: '傲娇神态 · 趣味表达', image: 'assets/styles/pet-attitude.jpg' },
   { id: 'felt', name: '毛毡', description: '风格参考 · 以生成结果为准', image: 'assets/styles/felt-relief.jpg' },
   // User-selected reference artwork for the provider's current style IDs.
   // These previews do not change the template requested from the provider.
@@ -70,15 +74,14 @@ Page({
       const result = await api('/image-generations/prompts');
       if (this._alive) {
         const available = Array.isArray(result.badge_styles) ? result.badge_styles : [];
-        // The API owns availability, naming and previews. Local artwork is optional metadata,
+        // The API owns availability and naming. Previews are fixed local artwork,
         // never an allowlist: providers can add or replace styles independently.
         const supported = available.filter((item, index) => item && item.available !== false && typeof item.id === 'string' && item.id &&
           available.findIndex(other => other && other.id === item.id) === index).map(item => {
           const card = STYLE_CARDS.find(value => value.id === item.id);
-          const previewUrl = typeof item.preview_url === 'string' && /^https:\/\//i.test(item.preview_url.trim()) ? item.preview_url.trim() : '';
           return { id: item.id, name: item.name || (card && card.name) || '预设风格',
             description: typeof item.description === 'string' && item.description.trim() ? item.description.trim() : card ? card.description : '按所选模板生成',
-            image: previewUrl || (card ? card.image : '') };
+            image: card ? card.image : '' };
         });
         const selectedBadgeIds = this._badgeTouched
           ? this.data.selectedBadgeIds.filter(id => supported.some(item => item.id === id))

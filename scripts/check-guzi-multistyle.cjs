@@ -112,10 +112,17 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   ];
   const previews = page(); await previews.loadPromptStyles();
   assert.equal(previews.data.badgeStyles.length, 3);
-  assert.equal(previews.data.badgeStyles[0].image, 'https://example.com/dunhuang.jpg');
+  assert.equal(previews.data.badgeStyles[0].image, 'assets/styles/dunhuang-apsaras.jpg');
   assert.equal(previews.data.badgeStyles[0].description, '敦煌风格参考');
-  assert.equal(previews.data.badgeStyles[1].image, 'https://example.com/felt.jpg', 'API preview overrides local reference');
-  assert.equal(previews.data.badgeStyles[2].image, '', 'unknown styles never reuse unrelated artwork');
+  assert.equal(previews.data.badgeStyles[1].image, 'assets/styles/felt-relief.jpg', 'preview stays local even when API includes a URL');
+  assert.equal(previews.data.badgeStyles[2].image, 'assets/styles/lucky-cat.jpg');
+  availableStyles = ['dunhuang-apsaras', 'lucky-cat', 'cat-cultivator', 'pet-attitude', 'felt'].map(id => ({ id }));
+  await previews.loadPromptStyles();
+  for (const style of previews.data.badgeStyles) {
+    const filename = style.id === 'felt' ? 'felt-relief' : style.id;
+    assert.equal(style.image, `assets/styles/${filename}.jpg`);
+    assert.ok(fs.existsSync(`pages/guzi/${style.image}`), 'bundled preview exists');
+  }
   availableStyles = [{ id: 'felt', preview_url: null }, { id: 'unknown', preview_url: 'http://example.com/insecure.jpg' }];
   await previews.loadPromptStyles();
   assert.equal(previews.data.badgeStyles[0].image, 'assets/styles/felt-relief.jpg');
