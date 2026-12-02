@@ -384,6 +384,9 @@ Page({
     setModalData(this, { showGuziIntro: false });
   },
   stopIntroTouchMove() {},
+  openEmoji() {
+    wx.navigateTo({ url: '/pages/guzi/emoji', fail: () => wx.showToast({ title: '表情包页面打开失败，请重试', icon: 'none' }) });
+  },
   openGuzi() {
     this.closeGuziIntro();
     wx.navigateTo({ url: '/pages/guzi/index', fail: () => wx.showToast({ title: '活动页面打开失败，请重试', icon: 'none' }) });

@@ -1,0 +1,43 @@
+@import '../../styles/tokens.less';
+page { background: #f8f5fc; }
+.emoji-page { min-height: 100vh; color: #302846; padding-bottom: calc(250rpx + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.emoji-page button { margin: 0; padding: 0; line-height: 1.5; }
+.emoji-page button::after { border: 0; }
+.emoji-body { padding: 40rpx 45rpx; }
+.emoji-title { font-size: 48rpx; font-weight: 700; line-height: 1.5; margin-bottom: 24rpx; }
+.emoji-hint { font-size: 24rpx; color: #82758e; line-height: 1.6; }
+.emoji-page .emoji-upload { min-height: 430rpx; width: 100%; border: 2rpx dashed #b7a9ed; border-radius: 40rpx; background: @colors-surface; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20rpx; color: #7460d9; font-size: 30rpx; font-weight: 600; }
+.upload-plus { font-size: 58rpx; font-weight: 400; }
+.emoji-photo-card { background: @colors-surface; border-radius: 40rpx; padding: 30rpx 24rpx 8rpx; text-align: center; }
+.emoji-photo { width: 400rpx; height: 400rpx; border-radius: 28rpx; }
+.photo-actions { display: flex; justify-content: center; gap: 50rpx; }
+.emoji-page .photo-actions button, .emoji-page .text-action { display: flex; align-items: center; justify-content: center; min-height: @layout-touch; padding: 8rpx 20rpx; background: transparent; color: #7460d9; font-size: 27rpx; }
+.emoji-section-title { font-size: 30rpx; font-weight: 600; margin: 30rpx 0 22rpx; }
+.emoji-styles { display: flex; gap: 22rpx; flex-wrap: wrap; }
+.emoji-page .emoji-style { width: 208rpx; position: relative; padding-bottom: 18rpx; background: @colors-surface; border: 3rpx solid transparent; border-radius: 28rpx; font-size: 24rpx; overflow: hidden; }
+.emoji-style.selected { border-color: #7460d9; }
+.emoji-style image { display: block; width: 100%; height: 202rpx; margin-bottom: 14rpx; }
+.style-check { position: absolute; top: 8rpx; right: 8rpx; background: #7460d9; color: #fff; border-radius: 50%; width: 34rpx; height: 34rpx; }
+.emoji-footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 24rpx 45rpx calc(26rpx + env(safe-area-inset-bottom)); background: @colors-surface; z-index: 10; }
+.emoji-page .primary { min-height: 98rpx; padding: 24rpx; width: 100%; border-radius: 34rpx; background: #7460d9; color: #fff; font-size: 30rpx; font-weight: 600; }
+.emoji-page .primary[disabled] { background: #c9bff0; color: #fff; }
+.emoji-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22rpx; margin: 30rpx 0 24rpx; }
+.emoji-page .emoji-tile { position: relative; width: 100%; background: @colors-surface; border-radius: 28rpx; overflow: hidden; }
+.emoji-tile image { display: block; width: 100%; height: calc((100vw - 134rpx) / 3); }
+.saved-mark { position: absolute; right: 6rpx; bottom: 6rpx; background: rgba(255,255,255,.92); border-radius: 10rpx; padding: 3rpx 8rpx; color: #7460d9; font-size: 20rpx; }
+.emoji-generating { display: flex; flex-direction: column; align-items: center; gap: 44rpx; padding: 150rpx 0; color: #7460d9; font-size: 28rpx; }
+.scan-photo { position: relative; width: 300rpx; height: 300rpx; border-radius: 32rpx; overflow: hidden; }
+.scan-photo image { width: 100%; height: 100%; }
+.scan-light { position: absolute; left: 0; width: 100%; height: 40%; background: linear-gradient(transparent, rgba(255,255,255,.75),transparent); animation: emoji-scan 2s infinite linear; }
+@keyframes emoji-scan { from { top: -40%; } to { top: 100%; } }
+.loading-dots { display: flex; gap: 20rpx; }
+.loading-dots view { width: 12rpx; height: 12rpx; border-radius: 50%; background: #7460d9; animation: emoji-pulse 1.2s infinite alternate; }
+.loading-dots view:nth-child(2) { animation-delay: .3s; }.loading-dots view:nth-child(3) { animation-delay: .6s; }
+@keyframes emoji-pulse { to { opacity: .25; } }
+.emoji-error { background: #fff0db; border-radius: 28rpx; padding: 24rpx; font-size: 27rpx; line-height: 1.7; margin-bottom: 24rpx; }
+.retained-photo { display: block; width: 100%; height: 500rpx; border-radius: 36rpx; margin: 24rpx 0; }
+.emoji-preview { position: fixed; inset: 0; z-index: 30; background: #f8f5fc; overflow-y: auto; padding-bottom: calc(240rpx + env(safe-area-inset-bottom)); }
+.preview-meta { padding: 20rpx 45rpx; display: flex; align-items: center; justify-content: space-between; font-size: 30rpx; }
+.preview-swiper { height: min(660rpx, 52vh); margin: 0 45rpx; }
+.preview-swiper image { display: block; width: 100%; height: 100%; border-radius: 28rpx; }
+.preview-hint { display: block; text-align: center; margin-top: 24rpx; }

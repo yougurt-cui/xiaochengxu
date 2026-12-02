@@ -23,6 +23,7 @@
       <view class="overview-footer"><button class="overview-action overview-record-action" bindtap="openRecord">手动记录</button><button class="overview-device" bindtap="openDevices">{{deviceLoading || deviceError ? '查看设备' : deviceCount ? '我的设备' : '绑定设备'}}</button></view>
     </view>
   </view>
+  <button class="emoji-banner" bindtap="openEmoji" aria-label="毛孩子表情包，立即制作"><image src="/static/activity/emoji-banner.png" mode="widthFix" /></button>
   <view class="home-discovery {{showNavSearch || headerCollapsed ? 'has-feed-surface' : ''}}">
     <view class="home-main-tabs" role="tablist"><button class="home-main-tab {{homeTab === 'community' ? 'is-active' : ''}}" data-tab="community" bindtap="selectHomeTab" role="tab" aria-selected="{{homeTab === 'community'}}"><text>宠友广场</text><view class="tab-indicator"></view></button><button class="home-main-tab {{homeTab === 'goods' ? 'is-active' : ''}}" data-tab="goods" bindtap="selectHomeTab" role="tab" aria-selected="{{homeTab === 'goods'}}"><text>逛逛好物</text><view class="tab-indicator"></view></button></view>
     <block wx:if="{{homeTab === 'community'}}">

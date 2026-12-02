@@ -9,7 +9,7 @@
     {
       "root": "pages/guzi",
       "name": "guzi",
-      "pages": ["index", "crop"]
+      "pages": ["index", "crop", "emoji"]
     },
     {
       "root": "pages/halloween",

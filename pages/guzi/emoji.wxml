@@ -1,0 +1,52 @@
+<view class="emoji-page">
+  <page-header title="宠物表情包" back custom-back bind:back="leavePage" />
+  <view class="emoji-body">
+    <block wx:if="{{state === 'editing'}}">
+      <view class="emoji-title">让它替你说</view>
+      <button wx:if="{{!photoPath}}" class="emoji-upload" bindtap="choosePhoto" disabled="{{choosing}}">
+        <text class="upload-plus">＋</text><text>上传宠物照片</text><text class="emoji-hint">清晰正脸，露出耳朵</text>
+      </button>
+      <view wx:else class="emoji-photo-card">
+        <image src="{{photoPath}}" mode="aspectFill" class="emoji-photo" />
+        <view class="photo-actions"><button bindtap="choosePhoto" disabled="{{choosing}}">重新上传</button><button bindtap="recropPhoto">裁切</button></view>
+      </view>
+      <view class="emoji-section-title">选择风格</view>
+      <view wx:if="{{stylesLoading}}" class="emoji-hint">正在加载…</view>
+      <view wx:elif="{{stylesError}}" class="emoji-error">{{stylesError}}<button class="text-action" bindtap="loadStyles">重试</button></view>
+      <view class="emoji-styles">
+        <button wx:for="{{styles}}" wx:key="id" class="emoji-style {{styleId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectStyle" aria-label="{{item.name}}" aria-pressed="{{styleId === item.id}}">
+          <image src="{{item.image}}" mode="aspectFill" /><text>{{item.name}}</text><text wx:if="{{styleId === item.id}}" class="style-check">✓</text>
+        </button>
+      </view>
+    </block>
+    <block wx:elif="{{state === 'generating'}}">
+      <view class="emoji-title">正在生成表情包</view><text class="emoji-hint">毛孩子有脾气 · 9 张</text>
+      <view class="emoji-generating"><view class="scan-photo"><image src="{{photoPath}}" mode="aspectFill" /><view class="scan-light"></view></view><text>{{generationLabel}}</text><view class="loading-dots"><view></view><view></view><view></view></view></view>
+    </block>
+    <block wx:elif="{{state === 'success'}}">
+      <view class="emoji-title">今天的聊天，它包了</view><text class="emoji-hint">毛孩子有脾气 · 9 张</text>
+      <view class="emoji-grid">
+        <button wx:for="{{results}}" wx:key="pngUrl" class="emoji-tile" data-index="{{index}}" bindtap="showPreview" aria-label="{{item.caption || '查看表情包'}}"><image src="{{item.imagePath}}" mode="aspectFit" data-index="{{index}}" binderror="imageFailed" /><text wx:if="{{item.saved}}" class="saved-mark">已保存</text></button>
+      </view>
+      <text class="emoji-hint">点击查看大图</text>
+    </block>
+    <block wx:else>
+      <view class="emoji-title">这次没生成成功</view><view class="emoji-error">{{error}}</view><image src="{{photoPath}}" class="retained-photo" mode="aspectFill" /><text class="emoji-hint">照片和风格已保留</text>
+    </block>
+  </view>
+  <view class="emoji-footer">
+    <block wx:if="{{state === 'editing'}}"><button class="primary" bindtap="generate" disabled="{{!photoPath || !styleId || stylesLoading || choosing}}">生成 9 张表情包</button></block>
+    <button wx:elif="{{state === 'generating'}}" class="primary" disabled loading>生成中…</button>
+    <block wx:elif="{{state === 'success'}}"><button class="primary" bindtap="saveAll" loading="{{saving}}" disabled="{{saving || savedCount === 9}}">{{saving ? saveLabel : savedCount === 9 ? '已保存全部 9 张' : savedCount ? '继续保存剩余 ' + (9 - savedCount) + ' 张' : '保存全部 9 张'}}</button><button class="text-action" bindtap="editAgain" disabled="{{saving}}">再做一组</button></block>
+    <block wx:else><button class="primary" bindtap="generate">继续 / 重试</button><button class="text-action" bindtap="editAgain">修改照片或风格</button></block>
+  </view>
+  <view wx:if="{{activeIndex >= 0}}" class="emoji-preview">
+    <page-header title="表情包预览" back custom-back bind:back="closePreview" />
+    <view class="preview-meta"><text>{{activeIndex + 1}} / 9</text><button wx:if="{{results[activeIndex].gifUrl}}" class="text-action" bindtap="toggleAnimated">{{animated ? '查看静态' : '动态预览'}}</button></view>
+    <swiper class="preview-swiper" current="{{activeIndex}}" bindchange="changePreview" disable-touch="{{saving}}">
+      <swiper-item wx:for="{{results}}" wx:key="pngUrl"><image src="{{animated && item.gifUrl ? item.gifUrl : item.imagePath}}" mode="aspectFit" data-index="{{index}}" binderror="imageFailed" /></swiper-item>
+    </swiper>
+    <text class="preview-hint emoji-hint">左右滑动切换</text>
+    <view class="emoji-footer"><button class="primary" bindtap="saveCurrent" loading="{{saving}}" disabled="{{saving || results[activeIndex].saved}}">{{results[activeIndex].saved ? '已保存这张' : '保存这张图片'}}</button><button class="text-action" bindtap="closePreview" disabled="{{saving}}">返回全部</button></view>
+  </view>
+</view>

@@ -14,9 +14,9 @@ export function normalizePrompt(value) {
 
 // Cancel stops local upload/polling only. An accepted server task may still finish;
 // keep its identity so retries resume it instead of charging for a second image.
-export function createGeneration({ photoPath, prompt, style = '', onStage = () => {} }) {
+export function createGeneration({ photoPath, prompt, style = '', output = 'image', onStage = () => {} }) {
   const token = wx.getStorageSync('miniprogram_token') || '';
-  const storageName = style ? `guzi-generation:${style}` : 'guzi-generation';
+  const storageName = output === 'emoji' ? `emoji-generation:${style}` : style ? `guzi-generation:${style}` : 'guzi-generation';
   const key = accountKey(storageName);
   let stopped = false, timer, transport, rejectTask, settled = false;
   const activeAccount = () => token && wx.getStorageSync('miniprogram_token') === token && accountKey(storageName) === key;
@@ -63,6 +63,49 @@ export function createGeneration({ photoPath, prompt, style = '', onStage = () =
       record.taskId = item.id;
       persist();
       if (item.status === 'succeeded') {
+        if (output === 'emoji') {
+          const items = item.emoji_items;
+          if (!Array.isArray(items) || items.length !== 9 || items.some(entry => !entry || typeof entry.png_url !== 'string' || !entry.png_url)) {
+            finish(new Error('本次任务没有返回完整的 9 张表情包，请稍后重试或联系管理员'));
+            return;
+          }
+          onStage('preparing');
+          const images = [];
+          const next = () => {
+            if (!ensureActive()) return;
+            if (images.length === 9) {
+              forget();
+              finish(null, { emojiItems: images, taskId: item.id, isDemo: false });
+              return;
+            }
+            const entry = items[images.length];
+            const downloadError = () => new Error('表情包已生成，图片加载失败，点击重试取回原结果');
+            transport = wx.downloadFile({
+              url: mediaUrl(entry.png_url), timeout: 60000,
+              success(res) {
+                if (!ensureActive()) return;
+                if (res.statusCode !== 200 || !res.tempFilePath) { finish(downloadError()); return; }
+                timer = setTimeout(() => { if (ensureActive()) finish(downloadError()); }, 30000);
+                wx.getImageInfo({
+                  src: res.tempFilePath,
+                  success(info) {
+                    if (!ensureActive()) return;
+                    clearTimeout(timer);
+                    if (!(info.width > 0 && info.height > 0)) { finish(downloadError()); return; }
+                    images.push({ caption: String(entry.caption || ''), imagePath: res.tempFilePath,
+                      pngUrl: mediaUrl(entry.png_url), gifUrl: typeof entry.gif_url === 'string' ? mediaUrl(entry.gif_url) : '', saved: false });
+                    onStage('preparing', images.length);
+                    next();
+                  },
+                  fail() { if (ensureActive()) finish(downloadError()); },
+                });
+              },
+              fail() { if (ensureActive()) finish(downloadError()); },
+            });
+          };
+          next();
+          return;
+        }
         if (!item.image_url) { finish(new Error('未能获取生成结果，请重试')); return; }
         // Render a complete local file, rather than a partially loaded remote image.
         // Keep the task identity until preview preparation succeeds: retrying a
