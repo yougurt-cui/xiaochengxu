@@ -7,6 +7,7 @@ import { shareCard } from '../../utils/share';
 const STYLE_ID = 'pet-attitude';
 Page({
   data: {
+    generationSlots: [0, 1, 2, 3, 4, 5, 6, 7, 8],
     state: 'editing', photoPath: '', originalPath: '', choosing: false,
     styles: [], styleId: '', stylesLoading: false, stylesError: '',
     results: [], savedCount: 0, activeIndex: -1, animated: false, saving: false,

@@ -21,7 +21,10 @@
     </block>
     <block wx:elif="{{state === 'generating'}}">
       <view class="emoji-title">正在生成表情包</view><text class="emoji-hint">毛孩子有脾气 · 9 张</text>
-      <view class="emoji-generating"><view class="scan-photo"><image src="{{photoPath}}" mode="aspectFill" /><view class="scan-light"></view></view><text>{{generationLabel}}</text><view class="loading-dots"><view></view><view></view><view></view></view></view>
+      <view class="emoji-grid generating-grid" aria-label="正在生成 9 张表情包">
+        <view wx:for="{{generationSlots}}" wx:key="*this" class="generation-placeholder"><view class="scan-light"></view></view>
+      </view>
+      <text class="generation-label">{{generationLabel}}</text>
     </block>
     <block wx:elif="{{state === 'success'}}">
       <view class="emoji-title">今天的聊天，它包了</view><text class="emoji-hint">毛孩子有脾气 · 9 张</text>
@@ -36,7 +39,7 @@
   </view>
   <view class="emoji-footer">
     <block wx:if="{{state === 'editing'}}"><button class="primary" bindtap="generate" disabled="{{!photoPath || !styleId || stylesLoading || choosing}}">生成 9 张表情包</button></block>
-    <button wx:elif="{{state === 'generating'}}" class="primary" disabled loading>生成中…</button>
+    <button wx:elif="{{state === 'generating'}}" class="primary" disabled>生成中…</button>
     <block wx:elif="{{state === 'success'}}"><button class="primary" bindtap="saveAll" loading="{{saving}}" disabled="{{saving || savedCount === 9}}">{{saving ? saveLabel : savedCount === 9 ? '已保存全部 9 张' : savedCount ? '继续保存剩余 ' + (9 - savedCount) + ' 张' : '保存全部 9 张'}}</button><button class="text-action" bindtap="editAgain" disabled="{{saving}}">再做一组</button></block>
     <block wx:else><button class="primary" bindtap="generate">继续 / 重试</button><button class="text-action" bindtap="editAgain">修改照片或风格</button></block>
   </view>
