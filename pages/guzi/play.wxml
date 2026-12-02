@@ -1,0 +1,32 @@
+<view class="play-page">
+  <page-header title="宠物表情包" back />
+  <view class="play-body">
+    <view class="tabs">
+      <button wx:for="{{tabs}}" wx:key="id" class="tab {{mode === item.id ? 'active' : ''}}" data-mode="{{item.id}}" bindtap="selectMode" disabled="{{!!busy}}">{{item.name}}</button>
+    </view>
+    <view class="headline">{{title}}</view>
+    <view class="hint">{{hint}}</view>
+    <view class="pairs">
+      <button wx:for="{{tiles}}" wx:key="name" class="tile {{selected === index ? 'picked' : ''}}" bindtap="selectTile" data-index="{{index}}">
+        <view class="role">{{item.name}}</view>
+        <image wx:if="{{item.path}}" src="{{item.path}}" mode="aspectFit" class="sticker" />
+        <view wx:else class="placeholder"><image src="{{item.src}}" mode="aspectFit"/><text>{{item.caption}}</text></view>
+      </button>
+    </view>
+    <view class="note">{{personal ? (mode === 'duet' && !invited ? '左图是你家毛孩，右图为示例回复' : '已用你的宠物照片制作') : (invited ? '左边是朋友的提问，右边是示例回复' : '示例表情 · 可直接试玩')}}</view>
+    <view class="editor" wx:if="{{mode === 'voice'}}">
+      <view class="editor-title">替它说一句</view>
+      <view class="choices"><button wx:for="{{options}}" wx:key="*this" class="choice {{tiles[selected].caption === item ? 'chosen' : ''}}" data-line="{{item}}" bindtap="setLine">{{item}}</button></view>
+      <view class="line-editor"><input placeholder="写下自家的口头禅" value="{{editText}}" maxlength="16" bindinput="typeLine" bindconfirm="setLine" /><button bindtap="setLine" disabled="{{!editText || !!busy}}">换台词</button></view>
+    </view>
+    <view class="actions">
+      <button class="primary" bindtap="choosePhoto" loading="{{busy === '生成中'}}" disabled="{{!!busy}}">{{busy === '生成中' ? '正在生成表情…' : invited ? '用我家毛孩接话' : personal ? '换张宠物照片' : '用我家宠物照片制作'}}</button>
+      <button wx:if="{{mode === 'duet' && !invited}}" class="invite" open-type="share" disabled="{{!!busy}}">邀请朋友接话</button>
+      <view class="exports"><button bindtap="save" disabled="{{!!busy || rendering || !tiles[selected].path}}">保存选中表情</button><button wx:if="{{mode !== 'voice'}}" bindtap="save" data-pair="true" disabled="{{!!busy || rendering || !pair}}">{{mode === 'duet' && !invited ? '保存示例对话' : '保存双图'}}</button></view>
+    </view>
+    <view wx:if="{{error || pending && !busy}}" class="error"><text>{{error || '上次制作尚未完成'}}</text>
+      <button wx:if="{{pending}}" bindtap="retryGeneration" disabled="{{!!busy}}">继续制作</button><button wx:else bindtap="retryPreview">重试预览</button>
+    </view>
+  </view>
+  <canvas type="2d" id="play-canvas" style="width:768px;height:384px;position:fixed;left:-2400px;top:0;pointer-events:none"></canvas>
+</view>

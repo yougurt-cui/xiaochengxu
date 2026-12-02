@@ -14,12 +14,14 @@ export function normalizePrompt(value) {
 
 // Cancel stops local upload/polling only. An accepted server task may still finish;
 // keep its identity so retries resume it instead of charging for a second image.
-export function createGeneration({ photoPath, prompt, style = '', output = 'image', onStage = () => {} }) {
+export function createGeneration({ photoPath, prompt, style = '', output = 'image', play = '', onStage = () => {} }) {
   const token = wx.getStorageSync('miniprogram_token') || '';
   const storageName = output === 'emoji' ? `emoji-generation:${style}` : style ? `guzi-generation:${style}` : 'guzi-generation';
-  const key = accountKey(storageName);
+  const taskStore = play ? `${storageName}:${play}` : storageName;
+  const expected = play === 'ask' || play === 'reply' ? 1 : play ? 2 : 9;
+  const key = accountKey(taskStore);
   let stopped = false, timer, transport, rejectTask, settled = false;
-  const activeAccount = () => token && wx.getStorageSync('miniprogram_token') === token && accountKey(storageName) === key;
+  const activeAccount = () => token && wx.getStorageSync('miniprogram_token') === token && accountKey(taskStore) === key;
   let record;
   const promise = new Promise((resolve, reject) => {
     rejectTask = reject;
@@ -65,15 +67,15 @@ export function createGeneration({ photoPath, prompt, style = '', output = 'imag
       if (item.status === 'succeeded') {
         if (output === 'emoji') {
           const items = item.emoji_items;
-          if (!Array.isArray(items) || items.length !== 9 || items.some(entry => !entry || typeof entry.png_url !== 'string' || !entry.png_url)) {
-            finish(new Error('本次任务没有返回完整的 9 张表情包，请稍后重试或联系管理员'));
+          if (!Array.isArray(items) || items.length !== expected || items.some(entry => !entry || typeof entry.png_url !== 'string' || !entry.png_url)) {
+            finish(new Error(`本次任务没有返回完整的 ${expected} 张表情包，请稍后重试或联系管理员`));
             return;
           }
           onStage('preparing');
           const images = [];
           const next = () => {
             if (!ensureActive()) return;
-            if (images.length === 9) {
+            if (images.length === expected) {
               forget();
               finish(null, { emojiItems: images, taskId: item.id, isDemo: false });
               return;
@@ -93,7 +95,7 @@ export function createGeneration({ photoPath, prompt, style = '', output = 'imag
                     clearTimeout(timer);
                     if (!(info.width > 0 && info.height > 0)) { finish(downloadError()); return; }
                     images.push({ caption: String(entry.caption || ''), imagePath: res.tempFilePath,
-                      pngUrl: mediaUrl(entry.png_url), gifUrl: typeof entry.gif_url === 'string' ? mediaUrl(entry.gif_url) : '', saved: false });
+                      pngUrl: mediaUrl(entry.png_url), gifUrl: typeof entry.gif_url === 'string' && entry.gif_url !== entry.png_url ? mediaUrl(entry.gif_url) : '', saved: false });
                     onStage('preparing', images.length);
                     next();
                   },
@@ -172,7 +174,7 @@ export function createGeneration({ photoPath, prompt, style = '', output = 'imag
     if (record.taskId) { poll(); return; }
     transport = wx.uploadFile({
       url: endpoint, filePath: photoPath, name: 'image', timeout: 60000,
-      formData: { ...(style ? { style } : { prompt }), request_id: record.requestId },
+      formData: { ...(style ? { style } : { prompt }), ...(play ? { play } : {}), request_id: record.requestId },
       header: { Authorization: `Bearer ${token}` },
       success(res) {
         if (!ensureActive()) return;

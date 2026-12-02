@@ -47,6 +47,16 @@ async function run() {
   const switched = make(); account = 'bob'; reply(requests.at(-1));
   await assert.rejects(switched.promise, /登录状态/);
 
+  account = 'alice';
+  for (const [play, count] of [['voice', 2], ['ask', 1], ['reply', 1], ['feed', 2]]) {
+    const task = context.createGeneration({ photoPath: 'pet.jpg', prompt: '', style: 'pet-attitude', output: 'emoji', play });
+    assert.equal(uploads.at(-1).formData.play, play);
+    assert.ok(storage.has(`emoji-generation:pet-attitude:${play}:alice`));
+    reply(uploads.at(-1), items.slice(0, count).map(item => ({ png_url: item.png_url })));
+    for (let i = 0; i < count; i++) downloads.at(-1).success({ statusCode: 200, tempFilePath: `/tmp/play-${i}.png` });
+    assert.equal((await task.promise).emojiItems.length, count);
+  }
+
   let definition, resolveTask, calls = 0, albumCalls = [], failSave = 2;
   account = 'alice';
   Object.assign(wx, {
