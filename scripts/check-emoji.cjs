@@ -48,7 +48,7 @@ async function run() {
   await assert.rejects(switched.promise, /登录状态/);
 
   account = 'alice';
-  for (const [play, count] of [['voice', 2], ['ask', 1], ['reply', 1], ['feed', 2]]) {
+  for (const [play, count] of [['voice', 2], ['ask', 1], ['reply', 1], ['feed', 2], ['decline', 2], ['taste', 2], ['picky', 2]]) {
     const task = context.createGeneration({ photoPath: 'pet.jpg', prompt: '', style: 'pet-attitude', output: 'emoji', play });
     assert.equal(uploads.at(-1).formData.play, play);
     assert.ok(storage.has(`emoji-generation:pet-attitude:${play}:alice`));
@@ -88,6 +88,25 @@ async function run() {
   page._account = 'pet-emoji:guest'; page.data.state = 'editing'; page.data.photoPath = 'guest-crop.jpg';
   page.data.originalPath = 'guest-original.jpg'; account = 'new-user'; page.onShow();
   assert.equal(page.data.photoPath, 'guest-crop.jpg', 'first login preserves the photo just selected');
+  let playDefinition;
+  vm.runInNewContext(read('pages/guzi/play.js'), {
+    wx, Page: p => { playDefinition = p; }, accountKey: key => key + ':' + account,
+  });
+  const playPage = { ...playDefinition, data: structuredClone(playDefinition.data),
+    setData(patch) { Object.assign(this.data, patch); }, redraw() {} };
+  playPage.onLoad({ mode: 'guess' });
+  playPage.useCasePhoto('face.jpg', 'scene.jpg');
+  assert.equal(playPage.data.tiles[0].src, 'face.jpg');
+  assert.equal(playPage.data.tiles[1].src, 'scene.jpg');
+  assert.equal(storage.has(playPage.draftKey()), false, 'private scene photos stay in page memory');
+  for (const [mode, group] of [['taste', 'feed'], ['picky', 'feed'], ['decline', 'voice']]) {
+    playPage.init(mode);
+    assert.equal(playPage.data.group, group);
+  }
+  playPage.init('guess');
+  assert.equal(playPage.data.tiles[1].src, 'scene.jpg');
+  account = 'another-owner'; playPage.onShow();
+  assert.equal(playPage.data.tiles.length, 0);
   console.log('PASS emoji: nine PNGs, GIF metadata, download retry without regeneration, cancellation, legacy response, account isolation, duplicate submit, partial album save and result restoration');
 }
 run().catch(e => { console.error(e); process.exitCode = 1; });

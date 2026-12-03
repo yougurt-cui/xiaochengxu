@@ -3,7 +3,7 @@
   <view class="emoji-body">
     <block wx:if="{{state === 'editing'}}">
       <view class="emoji-title">让它替你说</view>
-      <view class="play-links"><navigator url="play?mode=voice"><image mode="aspectFit" src="assets/plays/snack.png" />我家开口了</navigator><navigator url="play?mode=duet"><image mode="aspectFit" src="assets/plays/reply.png" />双宠接话</navigator><navigator url="play?mode=feed"><image mode="aspectFit" src="assets/plays/full.png" />谁喂过它</navigator></view>
+      <view class="play-links"><navigator url="play?mode=voice"><image mode="aspectFit" src="assets/plays/snack.png" />我家开口了</navigator><navigator url="play?mode=duet"><image mode="aspectFit" src="assets/plays/reply.png" />双宠接话</navigator><navigator url="play?mode=feed"><image mode="aspectFit" src="assets/plays/full.png" />养宠家庭群</navigator><navigator url="play?mode=guess"><image mode="aspectFit" src="assets/plays/ask.png" />猜它闯啥祸</navigator></view>
       <view class="emoji-section-title">随机九宫格</view>
       <button wx:if="{{!photoPath}}" class="emoji-upload" bindtap="choosePhoto" disabled="{{choosing}}">
         <text class="upload-plus">＋</text><text>上传宠物照片</text><text class="emoji-hint">清晰正脸，露出耳朵</text>

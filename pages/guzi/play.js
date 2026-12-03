@@ -8,12 +8,25 @@ const asset = name => '/pages/guzi/assets/plays/' + name + '.png';
 const presets = {
   voice: { name: '我家开口了', hint: '选一张，给它换成家里常说的那句话。', names: ['零食雷达', '纸箱霸主'],
     images: ['snack', 'box'], lines: ['谁拆零食了', '箱子归我'], options: [['谁拆零食了', '我听见了', '有我的份吗'], ['箱子归我', '新家已签收', '你买你的，我住我的']] },
+  decline: { name: '帮我婉拒', group: 'voice', hint: '今晚想宅家？选一句，让毛孩替你回。', names: ['今天不出门', '给个台阶'],
+    images: ['full', 'reply'], lines: ['它今晚得陪我', '改天约，好不好'], options: [['它今晚得陪我', '沙发已经扣住我了', '今天只想窝在家'], ['改天约，好不好', '下次我带零食', '下回一定出门']] },
+  taste: { name: '试吃评审', group: 'feed', hint: '选它真实的试吃反应，再用照片制作。', names: ['初尝', '主子打分'],
+    images: ['snack', 'full'], lines: ['闻了三秒', '这款可以续费'] },
+  picky: { name: '试吃评审', group: 'feed', hint: '选它真实的试吃反应，再用照片制作。', names: ['初尝', '主子打分'],
+    images: ['snack', 'ask'], lines: ['我先闻闻', '闻了三秒，走了'] },
+  guess: { name: '猜它闯啥祸', hint: '选一张真实现场照，裁出猫脸当谜面。先发脸让朋友猜，再发原图揭晓。', names: ['先发谜面', '再发现场'],
+    images: [], lines: ['被告拒绝回答', '案发现场'], options: [['被告拒绝回答', '你猜我干了啥'], ['案发现场', '键盘已被接管', '证据在这里']] },
   duet: { name: '双宠接话', hint: '你家先问一句，朋友用自己的毛孩接下一句。', names: ['我家先问', '朋友来接'],
     images: ['ask', 'reply'], lines: ['你到哪了', '已经下楼了'] },
   feed: { name: '谁喂过它', hint: '它负责讨饭，家里人负责拆穿。两张都能单独发。', names: ['毛孩申诉', '家人作证'],
     images: ['hungry', 'full'], lines: ['今天还没吃', '已喂，勿信'] },
 };
-const tabs = Object.keys(presets).map(id => ({ id, name: presets[id].name }));
+const tabs = ['voice', 'duet', 'feed', 'guess'].map(id => ({ id, name: id === 'feed' ? '养宠家庭群' : presets[id].name }));
+const themes = {
+  voice: [{ id: 'voice', name: '家里口头禅' }, { id: 'decline', name: '帮我婉拒' }],
+  feed: [{ id: 'feed', name: '谁喂过它' }, { id: 'taste', name: '试吃评审' }],
+};
+const knownMode = mode => Object.prototype.hasOwnProperty.call(presets, mode);
 const validId = id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id);
 const endpoint = id => mediaUrl('/api/miniprogram/moment-images/' + id);
 const idFromUrl = url => (String(url).match(/\/api\/miniprogram\/moment-images\/([a-f0-9]{32})$/) || [])[1];
@@ -26,14 +39,14 @@ Page({
     this._alive = true;
     this._account = accountKey('emoji-play');
     this._invite = validId(query.from) || query.from === 'sample' ? query.from : '';
-    this.init(this._invite ? 'duet' : tabs.some(t => t.id === query.mode) ? query.mode : 'voice');
+    this.init(this._invite ? 'duet' : knownMode(query.mode) ? query.mode : 'voice');
   },
   onReady() { this._ready = true; this.redraw(); },
   onShow() {
     const account = accountKey('emoji-play');
     if (this._account && account !== this._account) {
       if (this._task) this._task.cancel();
-      this._task = null; this._account = account;
+      this._task = null; this._caseTiles = null; this._account = account;
       this.init(this.data.mode);
     }
   },
@@ -41,28 +54,31 @@ Page({
   draftKey() { return this._account + ':' + this.data.mode + ':' + (this.data.invited ? this._invite : 'own'); },
   persist() {
     const { tiles, personal, pending, photo } = this.data;
+    if (this.data.mode === 'guess') { this._caseTiles = tiles; return; }
     try { wx.setStorageSync(this.draftKey(), { lines: tiles.map(t => t.caption), ids: tiles.map(t => t.id || ''), personal, pending, photo }); } catch (_) {}
   },
   init(mode) {
     const preset = presets[mode];
     const invited = mode === 'duet' && Boolean(this._invite);
-    this.setData({ mode, invited, selected: ownIndex(mode, invited), busy: '', pair: '', pending: false,
+    const group = preset.group || mode;
+    this.setData({ mode, group, themes: themes[group] || [], theme: mode === 'picky' ? 'taste' : mode,
+      editable: !!preset.options, invited, selected: ownIndex(mode, invited), busy: '', pair: '', pending: false,
       title: preset.name, hint: invited ? '朋友问你到哪了，用你家毛孩回一句。' : preset.hint, error: '' });
     const draft = wx.getStorageSync(this.draftKey()) || {};
-    const tiles = preset.images.map((name, i) => {
+    const tiles = mode === 'guess' ? (this._caseTiles || []) : preset.images.map((name, i) => {
       let id = (draft.ids || [])[i];
       if (invited && i === 0) id = this._invite;
       const line = (draft.lines || [])[i];
       return { name: invited ? ['朋友先问', '我家来接'][i] : preset.names[i], src: validId(id) ? endpoint(id) : asset(name), id: validId(id) ? id : '',
-        caption: mode === 'voice' && typeof line === 'string' && line.trim() ? line.slice(0, 16) : preset.lines[i], path: '' };
+        caption: preset.options && typeof line === 'string' && line.trim() ? line.slice(0, 16) : preset.lines[i], path: '' };
     });
-    this.setData({ tiles, personal: Boolean(draft.personal && tiles[ownIndex(mode, invited)].id), pending: !!draft.pending,
-      photo: draft.photo || '', editText: tiles[0].caption, options: preset.options ? preset.options[0] : [] });
+    this.setData({ tiles, personal: mode === 'guess' ? !!tiles.length : Boolean(draft.personal && tiles[ownIndex(mode, invited)].id), pending: !!draft.pending,
+      photo: draft.photo || '', editText: tiles[0]?.caption || '', options: preset.options ? preset.options[0] : [] });
     if (this._ready) this.redraw();
   },
   selectMode(e) {
     const mode = e.currentTarget.dataset.mode;
-    if (!this.data.busy && mode !== this.data.mode && tabs.some(t => t.id === mode)) this.init(mode);
+    if (!this.data.busy && mode !== this.data.mode && knownMode(mode)) this.init(mode);
   },
   selectTile(e) {
     const i = Number(e.currentTarget.dataset.index);
@@ -73,7 +89,7 @@ Page({
   typeLine(e) { this.setData({ editText: e.detail.value }); },
   setLine(e) {
     const line = String(e.currentTarget.dataset.line || this.data.editText).trim().slice(0, 16);
-    if (this.data.mode !== 'voice' || !line || this.data.busy) return;
+    if (!this.data.editable || !this.data.tiles.length || !line || this.data.busy) return;
     const tiles = this.data.tiles.map((t, i) => i === this.data.selected ? { ...t, caption: line } : t);
     this.setData({ tiles, editText: line }); this.persist(); this.redraw();
   },
@@ -85,6 +101,7 @@ Page({
     try {
       while (this._alive) {
         const revision = this._revision, tiles = this.data.tiles;
+        if (!tiles.length) break;
         try {
           const result = await renderPlay(this, tiles);
           if (!this._alive) return;
@@ -101,7 +118,7 @@ Page({
   },
   retryPreview() { this.setData({ error: '' }); this.redraw(); },
   async choosePhoto() {
-    if (this.data.busy || !requireSession()) return;
+    if (this.data.busy || (this.data.mode !== 'guess' && !requireSession())) return;
     const account = this._account;
     const current = () => this._alive && this._account === account;
     this.setData({ busy: '选择照片', error: '' });
@@ -113,11 +130,30 @@ Page({
       const info = await new Promise((resolve, reject) => wx.getImageInfo({ src: file.tempFilePath, success: resolve, fail: reject }));
       if (!current()) return;
       if (!['jpeg','jpg','png'].includes(info.type)) throw new Error('请选择 JPG 或 PNG 照片');
-      await new Promise((resolve, reject) => wx.navigateTo({ url: '/pages/guzi/crop',
-        events: { photoCropped: ({ path }) => { if (current() && path) this.generate(path); } },
-        success: res => { res.eventChannel.emit('cropSource', { path: file.tempFilePath }); resolve(); }, fail: reject }));
+      const faceOnly = this.data.mode === 'guess';
+      await new Promise((resolve, reject) => wx.navigateTo({
+        url: '/pages/guzi/crop',
+        events: {
+          photoCropped: ({ path }) => {
+            if (!current() || !path) return;
+            if (faceOnly) this.useCasePhoto(path, file.tempFilePath);
+            else this.generate(path);
+          },
+        },
+        success: res => {
+          res.eventChannel.emit('cropSource', { path: file.tempFilePath, faceOnly });
+          resolve();
+        },
+        fail: reject,
+      }));
     } catch (e) { if (current() && !/cancel/.test(e.errMsg || '')) this.setData({ error: e.message || '无法选择照片' }); }
     finally { if (current() && this.data.busy === '选择照片') this.setData({ busy: '' }); }
+  },
+  useCasePhoto(face, original) {
+    const preset = presets.guess;
+    const tiles = [face, original].map((src, i) => ({ name: preset.names[i], caption: preset.lines[i], src, path: '' }));
+    this.setData({ tiles, selected: 0, editText: tiles[0].caption, options: preset.options[0], personal: true, error: '' });
+    this.persist(); this.redraw();
   },
   retryGeneration() { if (this.data.photo && requireSession()) this.generate(this.data.photo); },
   async generate(photo) {
