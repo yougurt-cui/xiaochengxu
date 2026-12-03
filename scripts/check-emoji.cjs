@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const read = path => fs.readFileSync(path, 'utf8').replace(/^import .*;$/gm, '').replace(/export /g, '');
 const storage = new Map([['miniprogram_token', 'token']]);
+const playMenu = vm.runInNewContext(read('pages/guzi/play-menu.js') + '; playMenu');
 let uploads = [], requests = [], downloads = [], timers = [], account = 'alice';
 const wx = {
   getStorageSync: k => storage.get(k), setStorageSync: (k, v) => storage.set(k, v), removeStorageSync: k => storage.delete(k),
@@ -66,7 +67,7 @@ async function run() {
     getFileSystemManager: () => ({ copyFile: args => args.success({}), unlink() {} }),
     saveImageToPhotosAlbum: args => { albumCalls.push(args.filePath); if (albumCalls.length === failSave) args.fail(new Error('save failed')); else args.success({}); },
   });
-  vm.runInNewContext(read('pages/guzi/emoji.js'), { wx, Page: p => { definition = p; },
+  vm.runInNewContext(read('pages/guzi/emoji.js'), { playMenu, wx, Page: p => { definition = p; },
     accountKey: key => `${key}:${account}`, requireSession: () => true, shareCard() {}, MAX_PHOTO_BYTES: 1e7,
     api: async () => ({ badge_styles: [{ id: 'felt', name: '毛毡' }, { id: 'pet-attitude', name: '毛孩子有脾气' }] }),
     createGeneration: args => { calls++; assert.equal(args.output, 'emoji'); return { promise: new Promise(r => { resolveTask = r; }), cancel() {} }; },
@@ -90,7 +91,7 @@ async function run() {
   assert.equal(page.data.photoPath, 'guest-crop.jpg', 'first login preserves the photo just selected');
   let playDefinition;
   vm.runInNewContext(read('pages/guzi/play.js'), {
-    wx, Page: p => { playDefinition = p; }, accountKey: key => key + ':' + account,
+    playMenu, wx, Page: p => { playDefinition = p; }, accountKey: key => key + ':' + account,
   });
   const playPage = { ...playDefinition, data: structuredClone(playDefinition.data),
     setData(patch) { Object.assign(this.data, patch); }, redraw() {} };
@@ -99,10 +100,12 @@ async function run() {
   assert.equal(playPage.data.tiles[0].src, 'face.jpg');
   assert.equal(playPage.data.tiles[1].src, 'scene.jpg');
   assert.equal(storage.has(playPage.draftKey()), false, 'private scene photos stay in page memory');
-  for (const [mode, group] of [['taste', 'feed'], ['picky', 'feed'], ['decline', 'voice']]) {
-    playPage.init(mode);
-    assert.equal(playPage.data.group, group);
+  for (const { id } of playMenu) {
+    playPage.onLoad({ mode: id });
+    assert.equal(playPage.data.theme, id);
   }
+  playPage.init('picky');
+  assert.equal(playPage.data.theme, 'taste');
   playPage.init('guess');
   assert.equal(playPage.data.tiles[1].src, 'scene.jpg');
   account = 'another-owner'; playPage.onShow();

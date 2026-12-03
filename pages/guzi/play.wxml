@@ -2,9 +2,8 @@
   <page-header title="宠物表情包" back />
   <view class="play-body">
     <view class="tabs">
-      <button wx:for="{{tabs}}" wx:key="id" class="tab {{group === item.id ? 'active' : ''}}" data-mode="{{item.id}}" bindtap="selectMode" disabled="{{!!busy}}">{{item.name}}</button>
+      <button wx:for="{{playMenu}}" wx:key="id" class="tab {{theme === item.id ? 'active' : ''}}" data-mode="{{item.id}}" bindtap="selectMode" aria-pressed="{{theme === item.id}}" disabled="{{!!busy}}">{{item.name}}</button>
     </view>
-    <view class="choices subthemes" wx:if="{{themes.length}}"><button wx:for="{{themes}}" wx:key="id" class="choice {{theme === item.id ? 'chosen' : ''}}" data-mode="{{item.id}}" bindtap="selectMode" disabled="{{!!busy}}">{{item.name}}</button></view>
     <view class="headline">{{title}}</view>
     <view class="hint">{{hint}}</view>
     <view class="choices" wx:if="{{theme === 'taste'}}"><button class="choice {{mode === 'taste' ? 'chosen' : ''}}" bindtap="selectMode" data-mode="taste">爱吃，舔碗了</button><button class="choice {{mode === 'picky' ? 'chosen' : ''}}" bindtap="selectMode" data-mode="picky">挑食，走开了</button></view>

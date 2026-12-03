@@ -1,3 +1,4 @@
+import { playMenu } from './play-menu';
 import { api, mediaUrl, requireSession } from '../../api/miniprogram';
 import { accountKey } from '../../utils/pet-store';
 import { shareCard } from '../../utils/share';
@@ -8,11 +9,11 @@ const asset = name => '/pages/guzi/assets/plays/' + name + '.png';
 const presets = {
   voice: { name: '我家开口了', hint: '选一张，给它换成家里常说的那句话。', names: ['零食雷达', '纸箱霸主'],
     images: ['snack', 'box'], lines: ['谁拆零食了', '箱子归我'], options: [['谁拆零食了', '我听见了', '有我的份吗'], ['箱子归我', '新家已签收', '你买你的，我住我的']] },
-  decline: { name: '帮我婉拒', group: 'voice', hint: '今晚想宅家？选一句，让毛孩替你回。', names: ['今天不出门', '给个台阶'],
+  decline: { name: '帮我婉拒', hint: '今晚想宅家？选一句，让毛孩替你回。', names: ['今天不出门', '给个台阶'],
     images: ['full', 'reply'], lines: ['它今晚得陪我', '改天约，好不好'], options: [['它今晚得陪我', '沙发已经扣住我了', '今天只想窝在家'], ['改天约，好不好', '下次我带零食', '下回一定出门']] },
-  taste: { name: '试吃评审', group: 'feed', hint: '选它真实的试吃反应，再用照片制作。', names: ['初尝', '主子打分'],
+  taste: { name: '试吃评审', hint: '选它真实的试吃反应，再用照片制作。', names: ['初尝', '主子打分'],
     images: ['snack', 'full'], lines: ['闻了三秒', '这款可以续费'] },
-  picky: { name: '试吃评审', group: 'feed', hint: '选它真实的试吃反应，再用照片制作。', names: ['初尝', '主子打分'],
+  picky: { name: '试吃评审', hint: '选它真实的试吃反应，再用照片制作。', names: ['初尝', '主子打分'],
     images: ['snack', 'ask'], lines: ['我先闻闻', '闻了三秒，走了'] },
   guess: { name: '猜它闯啥祸', hint: '选一张真实现场照，裁出猫脸当谜面。先发脸让朋友猜，再发原图揭晓。', names: ['先发谜面', '再发现场'],
     images: [], lines: ['被告拒绝回答', '案发现场'], options: [['被告拒绝回答', '你猜我干了啥'], ['案发现场', '键盘已被接管', '证据在这里']] },
@@ -21,11 +22,6 @@ const presets = {
   feed: { name: '谁喂过它', hint: '它负责讨饭，家里人负责拆穿。两张都能单独发。', names: ['毛孩申诉', '家人作证'],
     images: ['hungry', 'full'], lines: ['今天还没吃', '已喂，勿信'] },
 };
-const tabs = ['voice', 'duet', 'feed', 'guess'].map(id => ({ id, name: id === 'feed' ? '养宠家庭群' : presets[id].name }));
-const themes = {
-  voice: [{ id: 'voice', name: '家里口头禅' }, { id: 'decline', name: '帮我婉拒' }],
-  feed: [{ id: 'feed', name: '谁喂过它' }, { id: 'taste', name: '试吃评审' }],
-};
 const knownMode = mode => Object.prototype.hasOwnProperty.call(presets, mode);
 const validId = id => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id);
 const endpoint = id => mediaUrl('/api/miniprogram/moment-images/' + id);
@@ -33,7 +29,7 @@ const idFromUrl = url => (String(url).match(/\/api\/miniprogram\/moment-images\/
 const ownIndex = (mode, invited) => mode === 'duet' && invited ? 1 : 0;
 
 Page({
-  data: { tabs, mode: 'voice', invited: false, tiles: [], selected: 0, editText: '', options: [],
+  data: { playMenu, mode: 'voice', invited: false, tiles: [], selected: 0, editText: '', options: [],
     busy: '', rendering: false, error: '', pair: '', personal: false, photo: '', hint: '', title: '', pending: false },
   onLoad(query = {}) {
     this._alive = true;
@@ -60,8 +56,7 @@ Page({
   init(mode) {
     const preset = presets[mode];
     const invited = mode === 'duet' && Boolean(this._invite);
-    const group = preset.group || mode;
-    this.setData({ mode, group, themes: themes[group] || [], theme: mode === 'picky' ? 'taste' : mode,
+    this.setData({ mode, theme: mode === 'picky' ? 'taste' : mode,
       editable: !!preset.options, invited, selected: ownIndex(mode, invited), busy: '', pair: '', pending: false,
       title: preset.name, hint: invited ? '朋友问你到哪了，用你家毛孩回一句。' : preset.hint, error: '' });
     const draft = wx.getStorageSync(this.draftKey()) || {};
