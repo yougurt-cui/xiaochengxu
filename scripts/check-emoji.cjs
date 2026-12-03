@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const read = path => fs.readFileSync(path, 'utf8').replace(/^import .*;$/gm, '').replace(/export /g, '');
 const storage = new Map([['miniprogram_token', 'token']]);
+const playMenu = vm.runInNewContext(read('pages/guzi/play-menu.js') + '; playMenu');
 let uploads = [], requests = [], downloads = [], timers = [], account = 'alice';
 const wx = {
   getStorageSync: k => storage.get(k), setStorageSync: (k, v) => storage.set(k, v), removeStorageSync: k => storage.delete(k),
@@ -47,6 +48,16 @@ async function run() {
   const switched = make(); account = 'bob'; reply(requests.at(-1));
   await assert.rejects(switched.promise, /登录状态/);
 
+  account = 'alice';
+  for (const [play, count] of [['voice', 2], ['ask', 1], ['reply', 1], ['feed', 2], ['decline', 2], ['taste', 2], ['picky', 2]]) {
+    const task = context.createGeneration({ photoPath: 'pet.jpg', prompt: '', style: 'pet-attitude', output: 'emoji', play });
+    assert.equal(uploads.at(-1).formData.play, play);
+    assert.ok(storage.has(`emoji-generation:pet-attitude:${play}:alice`));
+    reply(uploads.at(-1), items.slice(0, count).map(item => ({ png_url: item.png_url })));
+    for (let i = 0; i < count; i++) downloads.at(-1).success({ statusCode: 200, tempFilePath: `/tmp/play-${i}.png` });
+    assert.equal((await task.promise).emojiItems.length, count);
+  }
+
   let definition, resolveTask, calls = 0, albumCalls = [], failSave = 2;
   account = 'alice';
   Object.assign(wx, {
@@ -56,7 +67,7 @@ async function run() {
     getFileSystemManager: () => ({ copyFile: args => args.success({}), unlink() {} }),
     saveImageToPhotosAlbum: args => { albumCalls.push(args.filePath); if (albumCalls.length === failSave) args.fail(new Error('save failed')); else args.success({}); },
   });
-  vm.runInNewContext(read('pages/guzi/emoji.js'), { wx, Page: p => { definition = p; },
+  vm.runInNewContext(read('pages/guzi/emoji.js'), { playMenu, wx, Page: p => { definition = p; },
     accountKey: key => `${key}:${account}`, requireSession: () => true, shareCard() {}, MAX_PHOTO_BYTES: 1e7,
     api: async () => ({ badge_styles: [{ id: 'felt', name: '毛毡' }, { id: 'pet-attitude', name: '毛孩子有脾气' }] }),
     createGeneration: args => { calls++; assert.equal(args.output, 'emoji'); return { promise: new Promise(r => { resolveTask = r; }), cancel() {} }; },
@@ -78,6 +89,27 @@ async function run() {
   page._account = 'pet-emoji:guest'; page.data.state = 'editing'; page.data.photoPath = 'guest-crop.jpg';
   page.data.originalPath = 'guest-original.jpg'; account = 'new-user'; page.onShow();
   assert.equal(page.data.photoPath, 'guest-crop.jpg', 'first login preserves the photo just selected');
+  let playDefinition;
+  vm.runInNewContext(read('pages/guzi/play.js'), {
+    playMenu, wx, Page: p => { playDefinition = p; }, accountKey: key => key + ':' + account,
+  });
+  const playPage = { ...playDefinition, data: structuredClone(playDefinition.data),
+    setData(patch) { Object.assign(this.data, patch); }, redraw() {} };
+  playPage.onLoad({ mode: 'guess' });
+  playPage.useCasePhoto('face.jpg', 'scene.jpg');
+  assert.equal(playPage.data.tiles[0].src, 'face.jpg');
+  assert.equal(playPage.data.tiles[1].src, 'scene.jpg');
+  assert.equal(storage.has(playPage.draftKey()), false, 'private scene photos stay in page memory');
+  for (const { id } of playMenu) {
+    playPage.onLoad({ mode: id });
+    assert.equal(playPage.data.theme, id);
+  }
+  playPage.init('picky');
+  assert.equal(playPage.data.theme, 'taste');
+  playPage.init('guess');
+  assert.equal(playPage.data.tiles[1].src, 'scene.jpg');
+  account = 'another-owner'; playPage.onShow();
+  assert.equal(playPage.data.tiles.length, 0);
   console.log('PASS emoji: nine PNGs, GIF metadata, download retry without regeneration, cancellation, legacy response, account isolation, duplicate submit, partial album save and result restoration');
 }
 run().catch(e => { console.error(e); process.exitCode = 1; });

@@ -8,7 +8,7 @@
       <text wx:elif="{{error}}" class="crop-message">{{error}}</text>
     </view>
     <view class="crop-caption">
-      <text class="crop-title">尽量保持脸部和耳朵完整漏出</text>
+      <text class="crop-title">{{faceOnly ? '只框住猫脸，把现场留到下一张揭晓' : '尽量保持脸部和耳朵完整露出'}}</text>
       <text class="crop-hint">拖动调整位置，双指缩放</text>
     </view>
   </view>

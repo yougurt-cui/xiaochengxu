@@ -1,0 +1,33 @@
+page { background: #f8f5fc; color: #302846; }
+.play-body { padding: 24rpx 32rpx calc(40rpx + env(safe-area-inset-bottom)); }
+.play-page button { box-sizing: border-box; margin: 0; padding: 0; background: transparent; line-height: 1.45; }
+.play-page button::after { border: 0; }
+.pairs, .choices, .line-editor, .exports { display: flex; }
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10rpx; }
+.play-page .tab { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 88rpx; padding: 8rpx; font-size: 25rpx; color: #574c64; background: white; border: 2rpx solid #e5dfea; border-radius: 18rpx; }
+.play-page .tab.active { background: #eee7ff; border-color: #8067de; color: #5535ae; font-weight: 700; }
+.headline { margin: 34rpx 0 6rpx; font-size: 54rpx; line-height: 1.3; font-weight: 700; }
+.hint, .note { font-size: 25rpx; color: #6e627d; line-height: 1.6; }
+.pairs { gap: 14rpx; margin-top: 26rpx; }
+.play-page .tile { flex: 1; min-width: 0; padding: 14rpx 8rpx; border: 3rpx solid transparent; border-radius: 26rpx; background: white; }
+.play-page .picked { border-color: #8067de; }
+.role { font-size: 23rpx; color: #5e526e; text-align: left; padding-left: 12rpx; }
+.sticker, .placeholder { width: 100%; height: 280rpx; display: block; }
+.placeholder image { height: 217rpx; width: 100%; }
+.placeholder text { display: block; font-weight: 700; font-size: 28rpx; }
+.note { margin: 12rpx 0 24rpx; text-align: center; font-size: 22rpx; }
+.editor { background: white; border-radius: 26rpx; padding: 24rpx; margin-bottom: 24rpx; }
+.editor-title { font-size: 30rpx; font-weight: 700; }
+.choices { gap: 10rpx; flex-wrap: wrap; margin: 16rpx 0; }
+.play-page .choice { background: #f5f1fa; padding: 10rpx 15rpx; border-radius: 20rpx; font-size: 23rpx; color: #685d76; }
+.play-page .choice.chosen { background: #eae2ff; color: #5535ae; }
+.line-editor { border: 2rpx solid #ded7e7; border-radius: 18rpx; align-items: center; padding: 8rpx 14rpx; gap: 10rpx; }
+.line-editor input { flex: 1; min-width: 0; height: 58rpx; font-size: 26rpx; }
+.play-page .line-editor button { color: #6343b8; font-size: 25rpx; padding: 8rpx; }
+.play-page .primary, .play-page .invite { padding: 22rpx; border-radius: 24rpx; font-size: 30rpx; font-weight: 650; }
+.play-page .primary { background: #7259ce; color: white; }
+.play-page .invite { background: #eae3fb; color: #5942a6; margin-top: 12rpx; }
+.exports { justify-content: center; gap: 24rpx; }
+.play-page .exports button, .play-page .error button { color: #635184; font-size: 25rpx; padding: 20rpx 8rpx; }
+.play-page button[disabled] { opacity: .55; }
+.error { padding: 16rpx; background: #fff3dc; border-radius: 18rpx; font-size: 25rpx; }

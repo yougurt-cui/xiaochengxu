@@ -10,7 +10,7 @@ Page({
     const window = wx.getWindowInfo();
     const size = Math.max(160, Math.min(window.windowWidth - 48, window.windowHeight - 300, 400));
     this.setData({ size });
-    this.getOpenerEventChannel().on('cropSource', ({ path }) => this.loadPhoto(path));
+    this.getOpenerEventChannel().on('cropSource', ({ path, faceOnly }) => { this.setData({ faceOnly: !!faceOnly }); this.loadPhoto(path); });
   },
   onReady() { this.measureStage(); },
   onUnload() { this._alive = false; },

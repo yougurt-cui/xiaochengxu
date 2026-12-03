@@ -1,3 +1,4 @@
+import { playMenu } from './play-menu';
 import { createGeneration, MAX_PHOTO_BYTES } from './generation';
 import { api, requireSession } from '../../api/miniprogram';
 import { accountKey } from '../../utils/pet-store';
@@ -7,6 +8,7 @@ import { shareCard } from '../../utils/share';
 const STYLE_ID = 'pet-attitude';
 Page({
   data: {
+    playMenu,
     generationSlots: [0, 1, 2, 3, 4, 5, 6, 7, 8],
     state: 'editing', photoPath: '', originalPath: '', choosing: false,
     styles: [], styleId: '', stylesLoading: false, stylesError: '',
