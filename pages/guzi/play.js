@@ -40,7 +40,16 @@ Page({
     const mode = query.mode === 'guess' ? 'mischief' : query.mode;
     this.init(this._invite ? 'duet' : knownMode(mode) ? mode : 'voice');
     const channel = this.getOpenerEventChannel?.();
-    channel?.on?.('petPhoto', ({ path }) => { if (this._alive && path && !this.data.personal && !this.data.pending) this.setData({ photo: path }); });
+    channel?.on?.('petPhoto', ({ path, autoGenerate }) => {
+      if (!this._alive || !path || this._entryPhotoReceived) return;
+      this._entryPhotoReceived = true;
+      if (autoGenerate && requireSession()) {
+        // The explicit home CTA starts a new voice flow, not a restored result.
+        this.init('voice', false);
+        this.setData({ photo: path });
+        this.generate(path);
+      } else if (!this.data.personal && !this.data.pending) this.setData({ photo: path });
+    });
   },
   onReady() { this._ready = true; this.redraw(); },
   onShow() {
@@ -57,13 +66,13 @@ Page({
     const { tiles, personal, pending, photo } = this.data;
     try { wx.setStorageSync(this.draftKey(), { lines: tiles.map(t => t.caption), ids: tiles.map(t => t.id || ''), suggestions: tiles.map(t => t.suggestions || []), saved: tiles.map(t => !!t.saved), personal, pending, photo }); } catch (_) {}
   },
-  init(mode) {
+  init(mode, restore = true) {
     const preset = presets[mode];
     const invited = mode === 'duet' && Boolean(this._invite);
     this.setData({ mode, theme: mode, menuOpen: false,
       editable: !!preset.options, invited, selected: ownIndex(mode, invited), busy: '', pair: '', pending: false,
       title: preset.name, hint: invited ? '朋友先问，你家来接' : preset.hint, error: '' });
-    const draft = wx.getStorageSync(this.draftKey()) || {};
+    const draft = restore ? wx.getStorageSync(this.draftKey()) || {} : {};
     const tiles = preset.images.map((name, i) => {
       let id = (draft.ids || [])[i];
       if (invited && i === 0) id = this._invite;

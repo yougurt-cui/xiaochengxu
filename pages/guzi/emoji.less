@@ -107,3 +107,10 @@ page { background: #f8f5fc; }
 .emoji-editing .emoji-footer { background: #f8f5fc; }
 .emoji-editing .primary { border-radius: 999rpx; background: linear-gradient(120deg,#b18afa,#7545eb); }
 .emoji-ready .mode-section { margin-top: 30rpx; }
+
+// Editing uses only the two play cards; no fixed action bar remains.
+.emoji-page.emoji-editing, .emoji-page.emoji-ready { padding-bottom: env(safe-area-inset-bottom); }
+
+.caption-options { display: flex; gap: 12rpx; margin-bottom: 16rpx; }
+.emoji-page .caption-option { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 80rpx; padding: 12rpx 24rpx; background: #fff; border: 2rpx solid #e9e3f3; border-radius: 24rpx; color: #82758e; font-size: 27rpx; }
+.emoji-page .caption-option.selected { color: #7460d9; border-color: #7460d9; background: #eeebfa; font-weight: 600; }

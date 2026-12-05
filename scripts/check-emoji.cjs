@@ -21,6 +21,7 @@ const reply = (transport, emoji_items = items) => transport.success({ statusCode
 async function run() {
   const task = make();
   assert.equal(uploads[0].formData.style, 'pet-attitude');
+  assert.equal(uploads[0].formData.with_caption, 'true');
   assert.equal(uploads[0].formData.prompt, undefined);
   reply(uploads[0]);
   for (let i = 0; i < 3; i++) downloads.at(-1).success({ statusCode: 200, tempFilePath: `/tmp/${i}.png` });
@@ -52,6 +53,7 @@ async function run() {
   for (const [play, count] of [['voice', 2], ['ask', 1], ['reply', 1], ['decline', 2], ['mischief', 2]]) {
     const task = context.createGeneration({ photoPath: 'pet.jpg', prompt: '', style: 'pet-attitude', output: 'emoji', play });
     assert.equal(uploads.at(-1).formData.play, play);
+    assert.equal(uploads.at(-1).formData.with_caption, undefined, 'scene plays must not receive grid caption flags');
     assert.ok(storage.has(`emoji-generation:pet-attitude:${play}:alice`));
     reply(uploads.at(-1), items.slice(0, count).map(item => ({ png_url: item.png_url, caption: '默认台词', caption_suggestions: ['第一句', '第二句'] })));
     for (let i = 0; i < count; i++) downloads.at(-1).success({ statusCode: 200, tempFilePath: `/tmp/play-${i}.png` });
@@ -72,10 +74,12 @@ async function run() {
   vm.runInNewContext(read('pages/guzi/emoji.js'), { playMenu, wx, Page: p => { definition = p; },
     accountKey: key => `${key}:${account}`, requireSession: () => true, shareCard() {}, MAX_PHOTO_BYTES: 1e7,
     api: async () => ({ badge_styles: [{ id: 'felt', name: '毛毡' }, { id: 'pet-attitude', name: '毛孩子有脾气' }] }),
-    createGeneration: args => { calls++; assert.equal(args.output, 'emoji'); return { promise: new Promise(r => { resolveTask = r; }), cancel() {} }; },
+    createGeneration: args => { calls++; assert.equal(args.output, 'emoji'); assert.equal(args.withCaption, false); return { promise: new Promise(r => { resolveTask = r; }), cancel() {} }; },
   });
   const page = { ...definition, data: structuredClone(definition.data), _alive: true, _account: 'pet-emoji:alice', setData(patch) { Object.assign(this.data, patch); } };
   await page.loadStyles(); assert.equal(page.data.styles.length, 1);
+  page.selectCaption({ currentTarget: { dataset: { caption: 'none' } } });
+  page.restore(); assert.equal(page.data.withCaption, false, 'caption choice restores before photo upload');
   page.data.photoPath = 'crop.jpg';
   const pending = page.generate(); await page.generate(); assert.equal(calls, 1);
   resolveTask(result); await pending; assert.equal(page.data.state, 'success');
@@ -85,6 +89,7 @@ async function run() {
   await page.saveAll(); assert.equal(albumCalls.length, 10);
   page.data = structuredClone(definition.data); page.restore();
   assert.equal(page.data.results.length, 9); assert.equal(page.data.savedCount, 9);
+  assert.equal(page.data.withCaption, false);
   assert.ok(page.data.results[0].imagePath.startsWith('https://'), 'restore uses stable URLs, not expired temp files');
   account = 'bob'; page.onShow(); assert.equal(page.data.results.length, 0);
   assert.equal(page.data.photoPath, '');
@@ -166,6 +171,43 @@ async function run() {
   assert.equal(uploads.at(-1).formData.pair_scene, 'box');
   assert.ok(storage.has('emoji-generation:pet-attitude:ask:box:another-owner'));
   sceneTask.cancel(); await assert.rejects(sceneTask.promise, e => e.cancelled);
+  let navigation, transferred, receivePhoto;
+  wx.navigateTo = options => { navigation = options; };
+  page.data.photoPath = 'home-crop.jpg';
+  page.openPlay({ currentTarget: { dataset: { generate: 'true' } } });
+  assert.equal(navigation.url, '/pages/guzi/play?mode=voice');
+  navigation.success({ eventChannel: { emit: (name, payload) => { transferred = payload; } } });
+  navigation.complete();
+  assert.equal(transferred.autoGenerate, true);
+  playPage.getOpenerEventChannel = () => ({ on: (name, handler) => { receivePhoto = handler; } });
+  playPage._entryPhotoReceived = false;
+  playPage.onLoad({ mode: 'voice' });
+  playPage.data.personal = true; playPage.data.pending = true;
+  const priorCalls = playRequests.length;
+  receivePhoto(transferred); receivePhoto(transferred);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(playRequests.length, priorCalls + 1, 'CTA generates once even with restored results and duplicate events');
+  assert.equal(playRequests.at(-1).play, 'voice');
+  assert.equal(playRequests.at(-1).photoPath, 'home-crop.jpg');
+  page.data.photoPath = '';
+  transferred = null;
+  page.openPlay({ currentTarget: { dataset: { generate: 'true' } } });
+  navigation.success({ eventChannel: { emit: (name, payload) => { transferred = payload; } } });
+  navigation.complete();
+  assert.equal(transferred, null, 'without a photo the entry must not submit generation');
+  storage.delete('emoji-generation:pet-attitude:another-owner');
+  const withoutText = () => context.createGeneration({ photoPath: 'same.jpg', prompt: '', style: 'pet-attitude', output: 'emoji', withCaption: false });
+  const plain = withoutText();
+  assert.equal(uploads.at(-1).formData.with_caption, 'false');
+  const plainRequest = uploads.at(-1).formData.request_id;
+  plain.cancel(); await assert.rejects(plain.promise, e => e.cancelled);
+  const plainRetry = withoutText();
+  assert.equal(uploads.at(-1).formData.request_id, plainRequest, 'same option retries with the original request ID');
+  plainRetry.cancel(); await assert.rejects(plainRetry.promise, e => e.cancelled);
+  const captioned = context.createGeneration({ photoPath: 'same.jpg', prompt: '', style: 'pet-attitude', output: 'emoji', withCaption: true });
+  assert.equal(uploads.at(-1).formData.with_caption, 'true');
+  assert.notEqual(uploads.at(-1).formData.request_id, plainRequest, 'changing caption mode creates a new request ID');
+  captioned.cancel(); await assert.rejects(captioned.promise, e => e.cancelled);
   console.log('PASS emoji: nine PNGs, GIF metadata, download retry without regeneration, cancellation, legacy response, account isolation, duplicate submit, partial album save and result restoration');
 }
 run().catch(e => { console.error(e); process.exitCode = 1; });

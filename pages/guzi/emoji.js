@@ -11,7 +11,7 @@ Page({
     playMenu,
     generationSlots: [0, 1, 2, 3, 4, 5, 6, 7, 8],
     state: 'editing', photoPath: '', originalPath: '', choosing: false,
-    styles: [], styleId: '', stylesLoading: false, stylesError: '',
+    withCaption: true, styles: [], styleId: '', stylesLoading: false, stylesError: '',
     results: [], savedCount: 0, activeIndex: -1, animated: false, saving: false,
     error: '', generationLabel: '可爱正在赶来…', saveLabel: '',
   },
@@ -20,11 +20,11 @@ Page({
     const account = accountKey('pet-emoji');
     if (this._account !== account) {
       const draft = this._account === 'pet-emoji:guest' && this.data.state === 'editing' && !this.data.results.length
-        ? { photoPath: this.data.photoPath, originalPath: this.data.originalPath } : null;
+        ? { photoPath: this.data.photoPath, originalPath: this.data.originalPath, withCaption: this.data.withCaption } : null;
       if (this._task) this._task.cancel();
       this._task = null;
       this._account = account;
-      this.setData({ state: 'editing', photoPath: '', originalPath: '', results: [], savedCount: 0, activeIndex: -1, error: '', saving: false });
+      this.setData({ state: 'editing', photoPath: '', originalPath: '', withCaption: true, results: [], savedCount: 0, activeIndex: -1, error: '', saving: false });
       this.restore();
       if (draft && draft.photoPath) { this.setData(draft); this.persist(); }
     }
@@ -40,16 +40,17 @@ Page({
   isCurrent(account) { return this._alive && this._account === account && accountKey('pet-emoji') === account; },
   persist() {
     if (!this.isCurrent(this._account)) return;
-    const { photoPath, originalPath, state, results, styleId } = this.data;
-    try { wx.setStorageSync(this._account, { photoPath, originalPath, state, styleId, results: results.map(item => ({ ...item, imagePath: item.pngUrl })) }); } catch (_) { /* Current page remains usable if storage is full. */ }
+    const { photoPath, originalPath, state, results, styleId, withCaption } = this.data;
+    try { wx.setStorageSync(this._account, { photoPath, originalPath, state, styleId, withCaption, results: results.map(item => ({ ...item, imagePath: item.pngUrl })) }); } catch (_) { /* Current page remains usable if storage is full. */ }
   },
   restore() {
     try {
       const saved = wx.getStorageSync(this._account);
-      if (!saved || !saved.photoPath) return;
+      if (!saved) return;
+      if (!saved.photoPath) { this.setData({ withCaption: saved.withCaption !== false }); return; }
       const results = Array.isArray(saved.results) && saved.results.length === 9 && saved.results.every(item => item && item.pngUrl) ? saved.results : [];
       const state = saved.state === 'success' && results.length === 9 ? 'success' : ['generating', 'failed'].includes(saved.state) ? 'failed' : 'editing';
-      this.setData({ photoPath: saved.photoPath, originalPath: saved.originalPath || saved.photoPath, styleId: saved.styleId || STYLE_ID,
+      this.setData({ photoPath: saved.photoPath, originalPath: saved.originalPath || saved.photoPath, styleId: saved.styleId || STYLE_ID, withCaption: saved.withCaption !== false,
         results, savedCount: results.filter(item => item.saved).length, state,
         error: state === 'failed' ? '上次任务已保留，点击继续查看' : '' });
     } catch (_) { /* Ignore invalid local drafts. */ }
@@ -69,11 +70,21 @@ Page({
     finally { if (this._alive) this.setData({ stylesLoading: false }); }
   },
   openPlay(event) {
-    const mode = event.currentTarget.dataset.mode || 'voice';
+    if (this._openingPlay || this.data.choosing) return;
+    const autoGenerate = event.currentTarget.dataset.generate === true || event.currentTarget.dataset.generate === 'true';
+    const mode = autoGenerate ? 'voice' : event.currentTarget.dataset.mode || 'voice';
     if (!playMenu.some(item => item.id === mode)) return;
+    const photoPath = this.data.photoPath;
+    if (autoGenerate && photoPath && !requireSession()) return;
+    this._openingPlay = true;
     wx.navigateTo({ url: '/pages/guzi/play?mode=' + mode, success: result => {
-      if (this.data.photoPath) result.eventChannel.emit('petPhoto', { path: this.data.photoPath });
-    } });
+      if (photoPath) result.eventChannel.emit('petPhoto', { path: photoPath, autoGenerate });
+    }, complete: () => { this._openingPlay = false; } });
+  },
+  selectCaption(event) {
+    if (this.data.state !== 'editing' || this._task || this.data.saving) return;
+    this.setData({ withCaption: event.currentTarget.dataset.caption !== 'none' });
+    this.persist();
   },
   selectStyle(event) {
     if (this.data.state !== 'editing') return;
@@ -89,7 +100,7 @@ Page({
     const account = this._account;
     this.setData({ state: 'generating', activeIndex: -1, error: '', generationLabel: '可爱正在赶来…' });
     this.persist();
-    const task = createGeneration({ photoPath: this.data.photoPath, prompt: '', style: this.data.styleId, output: 'emoji',
+    const task = createGeneration({ photoPath: this.data.photoPath, prompt: '', style: this.data.styleId, output: 'emoji', withCaption: this.data.withCaption,
       onStage: (stage, count) => { if (this.isCurrent(account) && stage === 'preparing') this.setData({ generationLabel: count ? `正在准备表情包 ${count} / 9` : '表情包已生成，正在准备图片…' }); } });
     this._task = task;
     try {
