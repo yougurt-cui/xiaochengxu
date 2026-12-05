@@ -14,10 +14,11 @@ export function normalizePrompt(value) {
 
 // Cancel stops local upload/polling only. An accepted server task may still finish;
 // keep its identity so retries resume it instead of charging for a second image.
-export function createGeneration({ photoPath, prompt, style = '', output = 'image', play = '', onStage = () => {} }) {
+export function createGeneration({ photoPath, prompt, style = '', output = 'image', play = '', pairScene = '', onStage = () => {} }) {
   const token = wx.getStorageSync('miniprogram_token') || '';
   const storageName = output === 'emoji' ? `emoji-generation:${style}` : style ? `guzi-generation:${style}` : 'guzi-generation';
-  const taskStore = play ? `${storageName}:${play}` : storageName;
+  const playStore = play ? `${storageName}:${play}` : storageName;
+  const taskStore = pairScene && pairScene !== 'door' ? `${playStore}:${pairScene}` : playStore;
   const expected = play === 'ask' || play === 'reply' ? 1 : play ? 2 : 9;
   const key = accountKey(taskStore);
   let stopped = false, timer, transport, rejectTask, settled = false;
@@ -94,7 +95,7 @@ export function createGeneration({ photoPath, prompt, style = '', output = 'imag
                     if (!ensureActive()) return;
                     clearTimeout(timer);
                     if (!(info.width > 0 && info.height > 0)) { finish(downloadError()); return; }
-                    images.push({ caption: String(entry.caption || ''), imagePath: res.tempFilePath,
+                    images.push({ caption: String(entry.caption || ''), captionSuggestions: Array.isArray(entry.caption_suggestions) ? entry.caption_suggestions.filter(line => typeof line === 'string' && line.trim()).map(line => Array.from(line.trim()).slice(0, 16).join('')) : [], imagePath: res.tempFilePath,
                       pngUrl: mediaUrl(entry.png_url), gifUrl: typeof entry.gif_url === 'string' && entry.gif_url !== entry.png_url ? mediaUrl(entry.gif_url) : '', saved: false });
                     onStage('preparing', images.length);
                     next();
@@ -174,7 +175,7 @@ export function createGeneration({ photoPath, prompt, style = '', output = 'imag
     if (record.taskId) { poll(); return; }
     transport = wx.uploadFile({
       url: endpoint, filePath: photoPath, name: 'image', timeout: 60000,
-      formData: { ...(style ? { style } : { prompt }), ...(play ? { play } : {}), request_id: record.requestId },
+      formData: { ...(style ? { style } : { prompt }), ...(play ? { play } : {}), ...(pairScene && ['ask', 'reply'].includes(play) ? { pair_scene: pairScene } : {}), request_id: record.requestId },
       header: { Authorization: `Bearer ${token}` },
       success(res) {
         if (!ensureActive()) return;

@@ -1,30 +1,39 @@
-<view class="emoji-page {{state === 'editing' ? 'emoji-editing' : ''}}">
+<view class="emoji-page {{state === 'editing' ? (photoPath ? 'emoji-ready' : 'emoji-editing') : ''}}">
   <page-header title="宠物表情包" back custom-back bind:back="leavePage" />
   <view class="emoji-body">
     <block wx:if="{{state === 'editing'}}">
-      <view class="emoji-title">随机九宫格</view>
-      <button wx:if="{{!photoPath}}" class="emoji-upload" bindtap="choosePhoto" disabled="{{choosing}}">
-        <text class="upload-plus">＋</text><text>上传宠物照片</text><text class="emoji-hint">清晰正脸，露出耳朵</text>
-      </button>
-      <view wx:else class="emoji-photo-card">
-        <image src="{{photoPath}}" mode="aspectFill" class="emoji-photo" />
-        <view class="photo-actions"><button bindtap="choosePhoto" disabled="{{choosing}}">重新上传</button><button bindtap="recropPhoto">裁切</button></view>
-      </view>
-      <view class="emoji-section-title">选择风格</view>
-      <view wx:if="{{stylesLoading}}" class="emoji-hint">正在加载…</view>
-      <view wx:elif="{{stylesError}}" class="emoji-error">{{stylesError}}<button class="text-action" bindtap="loadStyles">重试</button></view>
-      <view class="emoji-styles">
-        <button wx:for="{{styles}}" wx:key="id" class="emoji-style {{styleId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectStyle" aria-label="{{item.name}}" aria-pressed="{{styleId === item.id}}">
-          <image src="{{item.image}}" mode="aspectFill" /><text>{{item.name}}</text><text wx:if="{{styleId === item.id}}" class="style-check">✓</text>
+      <view class="grid-card {{photoPath ? 'grid-card--ready' : ''}}">
+        <view class="grid-heading"><text class="emoji-title">随机九宫格</text><text wx:if="{{!photoPath}}" class="emoji-hint">9 张</text></view>
+        <button wx:if="{{!photoPath}}" class="emoji-upload" bindtap="choosePhoto" disabled="{{choosing}}">
+          <image class="upload-icon" src="/static/assistant/welcome/photo.svg" /><text>上传宠物照片</text><text class="emoji-hint">清晰正脸，露出耳朵</text>
         </button>
+        <view wx:else class="emoji-photo-card">
+          <image src="{{photoPath}}" mode="aspectFill" class="emoji-photo" />
+          <view class="photo-actions"><button bindtap="choosePhoto" disabled="{{choosing}}">重新上传</button><button bindtap="recropPhoto" disabled="{{choosing}}">裁切</button></view>
+        </view>
+        <view wx:if="{{photoPath}}" class="emoji-section-title">选择风格</view>
+        <view wx:if="{{stylesLoading}}" class="emoji-hint">正在加载…</view>
+        <view wx:elif="{{stylesError}}" class="emoji-error">{{stylesError}}<button class="text-action" bindtap="loadStyles">重试</button></view>
+        <view class="emoji-styles">
+          <button wx:for="{{styles}}" wx:key="id" class="emoji-style {{styleId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectStyle" aria-label="{{item.name}}" aria-pressed="{{styleId === item.id}}">
+            <image src="{{item.image}}" mode="aspectFill" /><view class="style-copy"><text>{{item.name}}</text><text wx:if="{{photoPath}}" class="emoji-hint">9 张独立表情</text></view><text wx:if="{{styleId === item.id && !photoPath}}" class="style-check">已选</text>
+          </button>
+        </view>
       </view>
-      <button class="primary grid-submit" bindtap="generate" disabled="{{!photoPath || !styleId || stylesLoading || choosing}}">生成 9 张表情包</button>
-      <view class="play-heading"><text class="emoji-section-title">双图玩法</text><text class="emoji-hint">每组 2 张</text></view>
-      <view class="play-links">
-        <navigator wx:for="{{playMenu}}" wx:key="id" url="play?mode={{item.id}}" aria-label="{{item.name}}">
-          <image mode="aspectFit" src="assets/plays/{{item.image}}.png" />
-          <text>{{item.name}}</text>
-        </navigator>
+      <view id="play-menu" class="mode-section">
+        <view class="play-heading"><image src="assets/result/paw-purple.svg"/><text class="emoji-section-title">玩法选择</text></view>
+        <button class="mode-card mode-card--grid" bindtap="generate" disabled="{{choosing || stylesLoading}}">
+          <view class="mode-copy"><text class="mode-title">九宫格玩法</text><text class="mode-description">一键生成9张
+系列表情包</text><text class="mode-cta">去生成 ›</text></view>
+          <image class="grid-demo" src="assets/emoji-grid-demo.jpg" mode="aspectFit" />
+        </button>
+        <view class="mode-card mode-card--pair">
+          <view class="mode-copy"><text class="mode-title">双图玩法</text><text class="mode-description">两张一组
+表达更有梗</text><button class="mode-cta" bindtap="openPlay" data-mode="voice">去生成 ›</button></view>
+          <view class="play-links">
+            <button wx:for="{{playMenu}}" wx:key="id" data-mode="{{item.id}}" bindtap="openPlay" aria-label="{{item.name}}"><image src="assets/plays/{{item.image}}.png" mode="aspectFit"/><text>{{item.name}}</text></button>
+          </view>
+        </view>
       </view>
     </block>
     <block wx:elif="{{state === 'generating'}}">
@@ -35,18 +44,19 @@
       <text class="generation-label">{{generationLabel}}</text>
     </block>
     <block wx:elif="{{state === 'success'}}">
-      <view class="emoji-title">今天的聊天，它包了</view><text class="emoji-hint">毛孩子有脾气 · 9 张</text>
+      <view class="emoji-title">{{savedCount ? '已保存 ' + savedCount + ' / 9 张' : '今天的聊天，它包了'}}</view><text class="emoji-hint">{{savedCount === 9 ? '去相册看看吧' : savedCount ? '剩余图片可以继续保存' : '毛孩子有脾气 · 9 张'}}</text>
       <view class="emoji-grid">
         <button wx:for="{{results}}" wx:key="pngUrl" class="emoji-tile" data-index="{{index}}" bindtap="showPreview" aria-label="{{item.caption || '查看表情包'}}"><image src="{{item.imagePath}}" mode="aspectFit" data-index="{{index}}" binderror="imageFailed" /><text wx:if="{{item.saved}}" class="saved-mark">已保存</text></button>
       </view>
-      <text class="emoji-hint">点击查看大图</text>
+      <text class="emoji-hint">点开大图，左右滑动</text>
     </block>
     <block wx:else>
       <view class="emoji-title">这次没生成成功</view><view class="emoji-error">{{error}}</view><image src="{{photoPath}}" class="retained-photo" mode="aspectFill" /><text class="emoji-hint">照片和风格已保留</text>
     </block>
   </view>
-  <view wx:if="{{state !== 'editing'}}" class="emoji-footer">
-    <button wx:if="{{state === 'generating'}}" class="primary" disabled>生成中…</button>
+  <view class="emoji-footer">
+    <block wx:if="{{state === 'editing'}}"><button class="primary" bindtap="generate" disabled="{{stylesLoading || choosing || (photoPath && !styleId)}}">生成 9 张表情包</button></block>
+    <block wx:elif="{{state === 'generating'}}"><button class="primary" disabled>生成中</button><text class="footer-hint emoji-hint">离开后可继续查看</text></block>
     <block wx:elif="{{state === 'success'}}"><button class="primary" bindtap="saveAll" loading="{{saving}}" disabled="{{saving || savedCount === 9}}">{{saving ? saveLabel : savedCount === 9 ? '已保存全部 9 张' : savedCount ? '继续保存剩余 ' + (9 - savedCount) + ' 张' : '保存全部 9 张'}}</button><button class="text-action" bindtap="editAgain" disabled="{{saving}}">再做一组</button></block>
     <block wx:else><button class="primary" bindtap="generate">继续 / 重试</button><button class="text-action" bindtap="editAgain">修改照片或风格</button></block>
   </view>

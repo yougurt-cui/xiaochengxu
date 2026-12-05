@@ -46,3 +46,64 @@ page { background: #f8f5fc; }
 .emoji-page .grid-submit { margin-top: 22rpx; min-height: 84rpx; padding: 17rpx; }
 .play-heading { display: flex; align-items: baseline; gap: 14rpx; margin: 36rpx 0 18rpx; }
 .play-heading .emoji-section-title { margin: 0; }
+
+// V2: compact entry card; once a photo is selected, keep the action in the thumb zone.
+.emoji-body { padding-top: 45rpx; }
+.emoji-title { font-size: 45rpx; }
+.grid-card { padding: 30rpx; border-radius: @radius-large; background: @colors-surface; }
+.grid-heading { display: flex; align-items: center; gap: 24rpx; margin-bottom: 24rpx; }
+.grid-heading .emoji-title { margin: 0; font-size: 37rpx; }
+.emoji-page .emoji-upload { min-height: 202rpx; border: 0; border-radius: 30rpx; background: @colors-primarySoft; gap: 12rpx; }
+.emoji-styles { margin-top: 24rpx; }
+.emoji-page .emoji-style { min-height: @layout-touch; width: 100%; text-align: left; color: #302846; }
+.emoji-editing .emoji-style.selected { border-color: transparent; }
+.style-copy { flex: 1; display: flex; flex-direction: column; gap: 8rpx; }
+.style-check { font-size: 22rpx; font-weight: 400; }
+.grid-card--ready { padding: 0; background: transparent; }
+.grid-card--ready .grid-heading .emoji-title { font-size: 45rpx; }
+.grid-card--ready .emoji-style { padding: 22rpx; border-radius: 30rpx; }
+.grid-card--ready .emoji-style image { width: 98rpx; height: 98rpx; }
+.emoji-photo-card { padding: 30rpx 24rpx 16rpx; }
+.emoji-photo { width: 410rpx; height: 410rpx; }
+.emoji-page .primary { border-radius: 24rpx; }
+.emoji-page .grid-submit { min-height: 98rpx; }
+.play-heading { margin: 30rpx 0; gap: 24rpx; }
+.play-heading .emoji-section-title { font-size: 37rpx; }
+.play-links { gap: 22rpx; }
+.play-links navigator { min-height: 156rpx; box-sizing: border-box; padding: 22rpx; border-radius: 30rpx; }
+.play-links image { width: 82rpx; height: 82rpx; }
+.play-links text { flex: 1; min-width: 0; }
+.footer-hint { display: block; text-align: center; margin-top: 16rpx; }
+
+// Play hub, matching the illustrated purple / warm cards.
+page { background: #f8f5fc; }
+.emoji-page { background: radial-gradient(ellipse at 70% 0, #eee5ff 0, transparent 36%); }
+.emoji-page.emoji-editing { padding-bottom: calc(170rpx + env(safe-area-inset-bottom)); }
+.emoji-body { padding: 36rpx 30rpx; }
+.grid-card { padding: 24rpx; box-shadow: 0 12rpx 36rpx rgba(105,75,178,.05); }
+.emoji-page .emoji-upload { min-height: 184rpx; gap: 8rpx; }
+.upload-icon { width: 48rpx; height: 48rpx; }
+.emoji-editing .emoji-styles { margin-top: 16rpx; border-top: 1rpx solid #eeeaf5; padding-top: 12rpx; }
+.emoji-page .emoji-style { min-height: 68rpx; }
+.style-check { font-size: 24rpx; }
+.play-heading { gap: 12rpx; margin: 26rpx 0 20rpx; }
+.play-heading image { width: 40rpx; height: 40rpx; }
+.play-heading .emoji-section-title { font-size: 36rpx; }
+.mode-card { display: flex; align-items: center; gap: 12rpx; padding: 16rpx 24rpx; min-height: 270rpx; box-sizing: border-box; border: 3rpx solid #fff; border-radius: 36rpx; margin-bottom: 16rpx; box-shadow: 0 8rpx 22rpx rgba(105,75,178,.06); }
+.emoji-page .mode-card--grid { display: flex; padding: 16rpx 24rpx; width: 100%; margin-bottom: 16rpx; background: #ece5ff; text-align: left; }
+.mode-card--pair { background: #fff7e9; }
+.mode-copy { flex: 0 0 208rpx; display: flex; flex-direction: column; align-items: flex-start; gap: 20rpx; }
+.mode-title { position: relative; font-size: 36rpx; font-weight: 700; line-height: 1.4; z-index: 0; }
+.mode-title::after { content: ''; position: absolute; height: 7rpx; background: #ffda58; border-radius: 8rpx; bottom: -5rpx; left: 2rpx; right: 0; transform: rotate(-3deg); z-index: -1; }
+.mode-description { white-space: pre-line; font-size: 25rpx; line-height: 1.5; color: #51465e; }
+.emoji-page .mode-cta { display: flex; align-items: center; justify-content: center; min-height: 62rpx; padding: 8rpx 26rpx; border-radius: 999rpx; background: linear-gradient(120deg,#9970fa,#7143eb); color: #fff; font-size: 26rpx; }
+.emoji-page .mode-card--pair .mode-cta { background: linear-gradient(120deg,#ffd34a,#ffb30d); }
+.grid-demo { flex: 1; min-width: 0; height: 260rpx; border-radius: 24rpx; }
+.play-links { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10rpx; }
+.emoji-page .play-links button { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; width: 100%; min-height: 126rpx; padding: 6rpx; border-radius: 24rpx; }
+.play-links image { width: 96rpx; height: 80rpx; }
+.play-links text { font-size: 23rpx; font-weight: 700; color: #302846; flex: none; }
+.emoji-footer { padding: 20rpx 30rpx calc(24rpx + env(safe-area-inset-bottom)); }
+.emoji-editing .emoji-footer { background: #f8f5fc; }
+.emoji-editing .primary { border-radius: 999rpx; background: linear-gradient(120deg,#b18afa,#7545eb); }
+.emoji-ready .mode-section { margin-top: 30rpx; }

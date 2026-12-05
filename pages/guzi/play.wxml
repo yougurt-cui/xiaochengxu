@@ -1,33 +1,52 @@
-<view class="play-page">
+<view class="play-page {{mode === 'duet' && !invited ? 'play-page--invite' : ''}}">
   <page-header title="宠物表情包" back />
+  <view wx:if="{{menuOpen}}" class="menu-mask" bindtap="closeMenu"></view>
   <view class="play-body">
-    <view class="tabs">
-      <button wx:for="{{playMenu}}" wx:key="id" class="tab {{theme === item.id ? 'active' : ''}}" data-mode="{{item.id}}" bindtap="selectMode" aria-pressed="{{theme === item.id}}" disabled="{{!!busy}}">{{item.name}}</button>
+    <view class="play-heading">
+      <view class="headline">{{invited ? '朋友喊你来接话' : title}}<image class="headline-spark" src="assets/result/badge-spark.svg" /></view>
+      <view class="picker">
+        <button class="change-play" bindtap="changePlay" disabled="{{!!busy}}" aria-expanded="{{menuOpen}}"><text class="picker-grid">⊞</text>换玩法<text class="picker-chevron">⌄</text></button>
+        <view wx:if="{{menuOpen}}" class="play-menu">
+          <button wx:for="{{playMenu}}" wx:key="id" data-mode="{{item.id}}" bindtap="selectMode" class="menu-item {{mode === item.id ? 'active' : ''}}" aria-pressed="{{mode === item.id}}"><image src="assets/plays/{{item.image}}.png"/><text>{{item.name}}</text><text wx:if="{{mode === item.id}}" class="menu-check">✓</text></button>
+        </view>
+      </view>
     </view>
-    <view class="headline">{{title}}</view>
     <view class="hint">{{hint}}</view>
-    <view class="choices" wx:if="{{theme === 'taste'}}"><button class="choice {{mode === 'taste' ? 'chosen' : ''}}" bindtap="selectMode" data-mode="taste">爱吃，舔碗了</button><button class="choice {{mode === 'picky' ? 'chosen' : ''}}" bindtap="selectMode" data-mode="picky">挑食，走开了</button></view>
-    <view class="pairs" wx:if="{{tiles.length}}">
-      <button wx:for="{{tiles}}" wx:key="name" class="tile {{selected === index ? 'picked' : ''}}" bindtap="selectTile" data-index="{{index}}">
-        <view class="role">{{item.name}}</view>
-        <image wx:if="{{item.path}}" src="{{item.path}}" mode="aspectFit" class="sticker" />
-        <view wx:else class="placeholder"><image src="{{item.src}}" mode="aspectFit"/><text>{{item.caption}}</text></view>
-      </button>
+    <view wx:if="{{busy === '生成中'}}" class="pairs" aria-label="正在制作表情">
+      <view wx:for="{{tiles}}" wx:key="name" class="play-placeholder"><view class="play-scan"></view></view>
     </view>
-    <view wx:if="{{tiles.length}}" class="note">{{personal ? (mode === 'duet' && !invited ? '左图是你家毛孩，右图为示例回复' : '已用你的宠物照片制作') : (invited ? '左边是朋友的提问，右边是示例回复' : '示例表情 · 可直接试玩')}}</view>
-    <view class="editor" wx:if="{{editable && tiles.length}}">
-      <view class="editor-title">替它说一句</view>
-      <view class="choices"><button wx:for="{{options}}" wx:key="*this" class="choice {{tiles[selected].caption === item ? 'chosen' : ''}}" data-line="{{item}}" bindtap="setLine">{{item}}</button></view>
-      <view class="line-editor"><input placeholder="写下自家的口头禅" value="{{editText}}" maxlength="16" bindinput="typeLine" bindconfirm="setLine" /><button bindtap="setLine" disabled="{{!editText || !!busy}}">换台词</button></view>
+    <view class="pairs" wx:else>
+      <view wx:for="{{tiles}}" wx:key="name" class="tile-wrap">
+        <button class="tile {{selected === index ? 'picked' : ''}}" bindtap="selectTile" data-index="{{index}}" aria-pressed="{{selected === index}}" disabled="{{!!busy}}">
+          <image wx:if="{{item.path}}" src="{{item.path}}" mode="aspectFit" class="sticker" />
+          <view wx:else class="placeholder"><image src="{{item.src}}" mode="aspectFit"/><text>{{item.caption}}</text></view>
+          <text wx:if="{{item.saved}}" class="saved-mark">已保存</text>
+        </button>
+        <button class="edit-indicator {{selected === index ? 'active' : ''}}" bindtap="selectTile" data-index="{{index}}" disabled="{{!!busy}}">{{mode === 'duet' ? item.name : selected === index ? '✓ 正在编辑' : '修改台词'}}</button>
+      </view>
     </view>
-    <view class="actions">
-      <button class="primary" bindtap="choosePhoto" loading="{{busy === '生成中'}}" disabled="{{!!busy}}">{{busy === '生成中' ? '正在生成表情…' : mode === 'guess' ? (personal ? '换一张现场照' : '选现场照，裁出猫脸') : invited ? '用我家毛孩接话' : personal ? '换张宠物照片' : '用我家宠物照片制作'}}</button>
-      <button wx:if="{{mode === 'duet' && !invited}}" class="invite" open-type="share" disabled="{{!!busy}}">邀请朋友接话</button>
-      <view class="exports" wx:if="{{tiles.length}}"><button bindtap="save" disabled="{{!!busy || rendering || !tiles[selected].path}}">{{mode === 'guess' ? (selected === 0 ? '保存谜面' : '保存揭晓图') : '保存选中表情'}}</button><button wx:if="{{mode !== 'voice' && mode !== 'guess'}}" bindtap="save" data-pair="true" disabled="{{!!busy || rendering || !pair}}">{{mode === 'duet' && !invited ? '保存示例对话' : '保存双图'}}</button></view>
+    <view wx:if="{{busy === '生成中'}}" class="note">正在制作，离开后可继续</view>
+    <view wx:elif="{{!personal}}" class="sample-note">示例表情 · 可直接试玩</view>
+    <view class="editor" wx:if="{{editable && tiles.length && busy !== '生成中'}}">
+      <view class="editor-heading"><text class="editor-title">给它换句台词</text><text class="editing-index">正在编辑第 <text>{{selected + 1}}</text> 张</text></view>
+      <view class="line-editor"><input placeholder="写下自家的口头禅" value="{{editText}}" maxlength="32" bindinput="typeLine" disabled="{{!!busy}}" /><button class="clear-line" bindtap="clearLine" disabled="{{!!busy || !editText}}" aria-label="清空台词">×</button><text class="counter">{{editLength}} / 16</text></view>
+      <view wx:if="{{options.length}}" class="suggestion-heading"><text>它可能还想说</text><button bindtap="refreshLines" disabled="{{!!busy || !canRefresh}}">↻ 换一批</button></view>
+      <view class="choices"><button wx:for="{{options}}" wx:key="*this" class="choice {{tiles[selected].caption === item ? 'chosen' : ''}}" data-line="{{item}}" bindtap="setLine" disabled="{{!!busy}}">{{item}}</button></view>
     </view>
-    <view wx:if="{{error || pending && !busy}}" class="error"><text>{{error || '上次制作尚未完成'}}</text>
-      <button wx:if="{{pending}}" bindtap="retryGeneration" disabled="{{!!busy}}">继续制作</button><button wx:else bindtap="retryPreview">重试预览</button>
-    </view>
+    <view wx:if="{{mode === 'duet' && busy !== '生成中'}}" class="invite-note"><text>{{invited ? '用我家毛孩接下一句' : personal ? '邀请朋友，用它家毛孩接话' : '先制作我家毛孩，再邀请朋友'}}</text><text class="hint">{{invited ? '只生成我家回应，保留朋友的提问' : '右侧为示例回应，朋友独立制作自己的表情'}}</text></view>
+    <view wx:if="{{error || pending && !busy}}" class="error"><text>{{error || '上次制作尚未完成'}}</text><button wx:if="{{pending}}" bindtap="retryGeneration" disabled="{{!!busy}}">继续制作</button><button wx:else bindtap="retryPreview" disabled="{{!!busy}}">重试预览</button></view>
+  </view>
+  <view class="actions">
+    <button wx:if="{{busy === '生成中'}}" class="primary" disabled>正在生成表情</button>
+    <block wx:elif="{{personal && !pending}}">
+      <button class="primary" bindtap="saveAll" disabled="{{!!busy || rendering || savedCount === tiles.length}}">{{busy === '保存中' ? '正在保存' : savedCount === tiles.length ? '已保存全部 ' + tiles.length + ' 张' : savedCount ? '继续保存剩余 ' + (tiles.length - savedCount) + ' 张' : mode === 'duet' && !invited ? '保存 2 张（含示例回应）' : '保存全部 ' + tiles.length + ' 张'}}</button>
+      <view class="exports"><button bindtap="save" disabled="{{!!busy || rendering || tiles[selected].saved}}">保存当前图片</button><text class="action-divider"></text><button bindtap="choosePhoto" disabled="{{!!busy}}">再做一组</button></view>
+    </block>
+    <block wx:else>
+      <button class="primary" bindtap="makeWithPhoto" disabled="{{!!busy}}">{{invited ? '用我家毛孩接话' : photo ? '用这张照片制作' : '用我家宠物照片制作'}}</button>
+      <view class="exports"><button bindtap="save" disabled="{{!!busy || rendering || !tiles[selected].path}}">保存当前示例</button></view>
+    </block>
+    <button wx:if="{{mode === 'duet' && !invited && busy !== '生成中'}}" class="invite" open-type="share" disabled="{{!!busy}}">邀请朋友接话</button>
   </view>
   <canvas type="2d" id="play-canvas" style="width:768px;height:384px;position:fixed;left:-2400px;top:0;pointer-events:none"></canvas>
 </view>

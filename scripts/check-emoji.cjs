@@ -49,13 +49,15 @@ async function run() {
   await assert.rejects(switched.promise, /登录状态/);
 
   account = 'alice';
-  for (const [play, count] of [['voice', 2], ['ask', 1], ['reply', 1], ['feed', 2], ['decline', 2], ['taste', 2], ['picky', 2]]) {
+  for (const [play, count] of [['voice', 2], ['ask', 1], ['reply', 1], ['decline', 2], ['mischief', 2]]) {
     const task = context.createGeneration({ photoPath: 'pet.jpg', prompt: '', style: 'pet-attitude', output: 'emoji', play });
     assert.equal(uploads.at(-1).formData.play, play);
     assert.ok(storage.has(`emoji-generation:pet-attitude:${play}:alice`));
-    reply(uploads.at(-1), items.slice(0, count).map(item => ({ png_url: item.png_url })));
+    reply(uploads.at(-1), items.slice(0, count).map(item => ({ png_url: item.png_url, caption: '默认台词', caption_suggestions: ['第一句', '第二句'] })));
     for (let i = 0; i < count; i++) downloads.at(-1).success({ statusCode: 200, tempFilePath: `/tmp/play-${i}.png` });
-    assert.equal((await task.promise).emojiItems.length, count);
+    const generated = await task.promise;
+    assert.equal(generated.emojiItems.length, count);
+    assert.equal(generated.emojiItems[0].captionSuggestions.join(','), '第一句,第二句');
   }
 
   let definition, resolveTask, calls = 0, albumCalls = [], failSave = 2;
@@ -90,26 +92,80 @@ async function run() {
   page.data.originalPath = 'guest-original.jpg'; account = 'new-user'; page.onShow();
   assert.equal(page.data.photoPath, 'guest-crop.jpg', 'first login preserves the photo just selected');
   let playDefinition;
+  const playRequests = [];
   vm.runInNewContext(read('pages/guzi/play.js'), {
     playMenu, wx, Page: p => { playDefinition = p; }, accountKey: key => key + ':' + account,
+    mediaUrl: u => 'https://test.invalid' + u, requireSession: () => true,
+    shareCard: (title, path, query) => ({ title, path, query }),
+    api: async () => ({ emoji_plays: ['voice', 'decline', 'mischief', 'ask', 'reply'], emoji_chat_scenes: ['door', 'box'] }),
+    createGeneration: args => {
+      playRequests.push(args);
+      const count = ['ask', 'reply'].includes(args.play) ? 1 : 2;
+      return { cancel() {}, promise: Promise.resolve({ emojiItems: Array.from({ length: count }, (_, i) => ({
+        pngUrl: 'https://test.invalid/api/miniprogram/moment-images/' + String(i + 1).repeat(32),
+        imagePath: 'generated-' + i, caption: '服务端台词' + i, captionSuggestions: Array.from({ length: 12 }, (_, j) => '候选' + j),
+      })) }) };
+    },
   });
   const playPage = { ...playDefinition, data: structuredClone(playDefinition.data),
     setData(patch) { Object.assign(this.data, patch); }, redraw() {} };
   playPage.onLoad({ mode: 'guess' });
-  playPage.useCasePhoto('face.jpg', 'scene.jpg');
-  assert.equal(playPage.data.tiles[0].src, 'face.jpg');
-  assert.equal(playPage.data.tiles[1].src, 'scene.jpg');
-  assert.equal(storage.has(playPage.draftKey()), false, 'private scene photos stay in page memory');
+  assert.equal(playPage.data.mode, 'mischief', 'legacy guess entry migrates to generated mischief');
+  assert.equal(playPage.data.tiles.length, 2);
   for (const { id } of playMenu) {
     playPage.onLoad({ mode: id });
     assert.equal(playPage.data.theme, id);
   }
-  playPage.init('picky');
-  assert.equal(playPage.data.theme, 'taste');
-  playPage.init('guess');
-  assert.equal(playPage.data.tiles[1].src, 'scene.jpg');
+  playPage.init('voice');
+  assert.equal(playPage.data.options.length, 6);
+  const firstBatch = playPage.data.options.join(',');
+  playPage.refreshLines(); assert.notEqual(playPage.data.options.join(','), firstBatch);
+  playPage.refreshLines(); assert.equal(playPage.data.options.join(','), firstBatch);
+  playPage.typeLine({ detail: { value: '新的台词' } });
+  assert.equal(playPage.data.tiles[0].caption, '新的台词');
+  playPage.clearLine(); assert.equal(playPage.data.tiles[0].caption, '');
+  playPage.init('voice'); assert.equal(playPage.data.tiles[0].caption, '', 'empty edited captions survive restore');
+  playPage.changePlay(); assert.equal(playPage.data.menuOpen, true);
+  playPage.data.busy = '生成中';
+  playPage.selectMode({ currentTarget: { dataset: { mode: 'decline' } } });
+  assert.equal(playPage.data.mode, 'voice', 'mode cannot change during generation');
+  playPage.data.busy = '';
+  playPage.selectMode({ currentTarget: { dataset: { mode: 'decline' } } });
+  assert.equal(playPage.data.mode, 'decline'); assert.equal(playPage.data.menuOpen, false);
+  playPage.data.tiles = playPage.data.tiles.map((t, i) => ({ ...t, path: 'local-' + i, saved: false }));
+  albumCalls = []; failSave = 2;
+  await playPage.saveAll(); assert.equal(playPage.data.savedCount, 1);
+  failSave = -1; await playPage.saveAll(); assert.equal(playPage.data.savedCount, 2);
+  assert.equal(albumCalls.length, 3, 'two-image save retries only the missing image');
+  playPage.applyLine('修改后'); assert.equal(playPage.data.savedCount, 1, 'editing invalidates only the selected export');
   account = 'another-owner'; playPage.onShow();
-  assert.equal(playPage.data.tiles.length, 0);
+  assert.equal(playPage.data.personal, false); assert.equal(playPage.data.savedCount, 0);
+  playPage.data.tiles = []; await playPage.save();
+  for (const mode of ['voice', 'decline', 'mischief', 'duet']) {
+    playPage.onLoad({ mode });
+    await playPage.generate('pet.jpg');
+    assert.equal(playRequests.at(-1).play, mode === 'duet' ? 'ask' : mode);
+    assert.equal(playPage.data.tiles[0].caption, '服务端台词0');
+    assert.equal(playPage.data.options.length, 6);
+    assert.equal(playPage.data.tiles[0].suggestions.length, 12);
+    if (mode === 'duet') assert.equal(playPage.data.tiles[1].id, '', 'ask generates only the initiator');
+  }
+  playPage.onLoad({ mode: 'duet', from: 'a'.repeat(32), pair_scene: 'box', caption: encodeURIComponent('朋友的新台词') });
+  const friendSrc = playPage.data.tiles[0].src;
+  assert.equal(playPage.data.tiles[0].caption, '朋友的新台词');
+  await playPage.generate('reply.jpg');
+  assert.equal(playRequests.at(-1).play, 'reply');
+  assert.equal(playRequests.at(-1).pairScene, 'box');
+  assert.equal(playPage.data.tiles[0].src, friendSrc, 'reply preserves the inviter image');
+  assert.equal(playPage.data.tiles[0].caption, '朋友的新台词');
+  assert.equal(playPage.data.selected, 1);
+  assert.equal(playPage.data.editText, '服务端台词0', 'reply editor points to its own returned caption');
+  playPage.onLoad({ mode: 'duet', pair_scene: 'box' });
+  assert.equal(playPage.shareInvitation().query.pair_scene, 'box');
+  const sceneTask = context.createGeneration({ photoPath: 'pet.jpg', prompt: '', style: 'pet-attitude', output: 'emoji', play: 'ask', pairScene: 'box' });
+  assert.equal(uploads.at(-1).formData.pair_scene, 'box');
+  assert.ok(storage.has('emoji-generation:pet-attitude:ask:box:another-owner'));
+  sceneTask.cancel(); await assert.rejects(sceneTask.promise, e => e.cancelled);
   console.log('PASS emoji: nine PNGs, GIF metadata, download retry without regeneration, cancellation, legacy response, account isolation, duplicate submit, partial album save and result restoration');
 }
 run().catch(e => { console.error(e); process.exitCode = 1; });

@@ -68,6 +68,13 @@ Page({
     } catch (error) { if (this._alive) this.setData({ stylesError: error.message || '风格加载失败，请重试' }); }
     finally { if (this._alive) this.setData({ stylesLoading: false }); }
   },
+  openPlay(event) {
+    const mode = event.currentTarget.dataset.mode || 'voice';
+    if (!playMenu.some(item => item.id === mode)) return;
+    wx.navigateTo({ url: '/pages/guzi/play?mode=' + mode, success: result => {
+      if (this.data.photoPath) result.eventChannel.emit('petPhoto', { path: this.data.photoPath });
+    } });
+  },
   selectStyle(event) {
     if (this.data.state !== 'editing') return;
     if (this.data.styles.some(item => item.id === event.currentTarget.dataset.id)) {
