@@ -2,11 +2,13 @@ import { loadStore, saveStore, formatEdited } from './pet-store';
 import { api, mediaUrl } from '../api/miniprogram';
 export const categories = [
   { id: 'all', label: '全部' },
+  { id: 'ADOPT', label: '领养' },
+  { id: 'ACTIVITY', label: '活动' },
+  { id: 'SLEEP', label: '睡姿' },
+  { id: 'FUNNY', label: '日常' },
   { id: 'CHIN', label: '黑下巴' },
   { id: 'VOMIT', label: '呕吐' },
   { id: 'STOOL', label: '便便' },
-  { id: 'SLEEP', label: '睡姿' },
-  { id: 'FUNNY', label: '日常' },
 ];
 export function mapPost(p) {
   return {

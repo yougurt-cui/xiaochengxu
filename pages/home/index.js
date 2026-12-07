@@ -36,9 +36,10 @@ Page({
     goodsSort: 'latest',
     categories,
     category: 'all',
-    feedSort: 'popular',
-    feedModes: ['全部', '热门', '最新'],
-    feedModeIndex: 0,
+    feedSort: 'latest',
+    sortMenuOpen: false,
+    sortMenuTop: 0,
+    categoryScrollTarget: 'topic-all',
     query: '',
     posts: [],
     loading: false,
@@ -123,7 +124,7 @@ Page({
     if (!silent) this.setData({ loading: true, feedError: '' });
     try {
       await fetchPosts(false, {
-        sort: category === 'all' ? this.data.feedSort : 'latest',
+        sort: this.data.feedSort,
         categoryCode: category === 'all' ? '' : category, isCurrent,
       });
       if (!isCurrent()) return;
@@ -154,7 +155,7 @@ Page({
   selectHomeTab(e) {
     const homeTab = e.currentTarget.dataset.tab;
     if (!['community', 'goods'].includes(homeTab) || homeTab === this.data.homeTab) return;
-    this.setData({ homeTab });
+    this.setData({ homeTab, sortMenuOpen: false });
     this.resetFeedScroll();
     if (homeTab === 'goods' && !this._goodsLoaded && !this.data.goodsLoading) this.loadGoods();
   },
@@ -320,26 +321,37 @@ Page({
   },
   restoreFeedPreference() {
     const preference = loadStore().homeFeedPreference || {};
-    const feedModeIndex = [0, 1, 2].includes(preference.feedModeIndex) ? preference.feedModeIndex : 0;
+    const feedSort = ['latest', 'popular'].includes(preference.feedSort) ? preference.feedSort
+      : [0, 1].includes(preference.feedModeIndex) ? 'popular' : 'latest';
     const category = categories.some((item) => item.id === preference.category) ? preference.category : 'all';
     this._feedPreferenceAccount = accountKey('home-feed');
-    this.setData({ category, feedModeIndex, feedSort: feedModeIndex === 2 ? 'latest' : 'popular', posts: [], query: '', feedError: '' });
+    this.setData({ category, feedSort, sortMenuOpen: false, categoryScrollTarget: `topic-${category}`, posts: [], query: '', feedError: '' });
   },
   saveFeedPreference() {
-    const { category, feedModeIndex } = this.data;
-    saveStore({ homeFeedPreference: { category, feedModeIndex } });
+    const { category, feedSort } = this.data;
+    saveStore({ homeFeedPreference: { category, feedSort } });
   },
   applyPublishedFeed() {
     if (!loadStore().showLatestFeedAfterPublish) return;
-    this.setData({ category: 'all', feedModeIndex: 2, feedSort: 'latest', query: '', posts: [], feedError: '' });
-    saveStore({ showLatestFeedAfterPublish: false, homeFeedPreference: { category: 'all', feedModeIndex: 2 } });
+    this.setData({ category: 'all', categoryScrollTarget: 'topic-all', sortMenuOpen: false, feedSort: 'latest', query: '', posts: [], feedError: '' });
+    saveStore({ showLatestFeedAfterPublish: false, homeFeedPreference: { category: 'all', feedSort: 'latest' } });
     this._reloadFeedOnShow = true;
   },
-  selectFeedMode(e) {
-    const feedModeIndex = Number(e.detail.value);
-    if (![0, 1, 2].includes(feedModeIndex)) return;
-    if (this.data.category === 'all' && feedModeIndex === this.data.feedModeIndex) return;
-    this.setData({ category: 'all', feedModeIndex, feedSort: feedModeIndex === 2 ? 'latest' : 'popular', posts: [], feedError: '' });
+  toggleSortMenu() {
+    if (this.data.sortMenuOpen) return this.closeSortMenu();
+    this.createSelectorQuery().select('.feed-sort-trigger').boundingClientRect((rect) => {
+      if (rect && this.data.homeTab === 'community') this.setData({ sortMenuOpen: true, sortMenuTop: rect.bottom + 8 });
+    }).exec();
+  },
+  closeSortMenu() {
+    this.setData({ sortMenuOpen: false });
+  },
+  selectFeedSort(e) {
+    const feedSort = e.currentTarget.dataset.sort;
+    if (!['latest', 'popular'].includes(feedSort)) return;
+    this.closeSortMenu();
+    if (feedSort === this.data.feedSort) return;
+    this.setData({ feedSort, posts: [], feedError: '' });
     this.saveFeedPreference();
     this.resetFeedScroll();
     this.loadFeed();
@@ -347,7 +359,7 @@ Page({
   selectCategory(e) {
     const category = e.currentTarget.dataset.id;
     if (!categories.some((item) => item.id === category) || category === this.data.category) return;
-    this.setData({ category, posts: [], feedError: '' });
+    this.setData({ category, categoryScrollTarget: `topic-${category}`, sortMenuOpen: false, posts: [], feedError: '' });
     this.saveFeedPreference();
     this.resetFeedScroll();
     this.loadFeed();
@@ -492,6 +504,7 @@ Page({
     setModalData(this, { showRecord: false });
   },
   onHide() {
+    this.closeSortMenu();
     this.closeSheet();
   },
 });
