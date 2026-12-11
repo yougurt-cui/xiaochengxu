@@ -1165,3 +1165,41 @@ page {
 @import "./reply.less";
 
 .product-function { display: block; margin: 16rpx 0; white-space: pre-wrap; line-height: 1.6; }
+
+.reply-footer { display: flex; justify-content: flex-end; margin-top: 20rpx; padding-top: 12rpx; border-top: 1rpx solid #ece7f5; }
+.reply-share-button { display: flex; align-items: center; justify-content: center; gap: 10rpx; min-width: 112rpx; min-height: 72rpx; margin: 0; padding: 8rpx 12rpx; background: transparent; color: #91869f; font-size: 24rpx; line-height: 1.4; border: 0; }
+.reply-share-button::after { border: 0; }
+.reply-share-button image { width: 30rpx; height: 30rpx; }
+.reply-share-pressed { opacity: .6; }
+.assistant-share-canvas { position: fixed; left: -4096px; top: 0; pointer-events: none; }
+
+// Figma 371:224. Preview-only blur never enters the exported Canvas.
+.share-preview-mask {
+  position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; padding: 20px; background: rgba(36, 32, 51, .4);
+}
+.share-preview-dialog {
+  width: 100%; max-width: 362px; box-sizing: border-box; display: flex; flex-direction: column;
+  gap: 16px; padding: 16px; border-radius: 24px; overflow: hidden; background: @colors-surface;
+  box-shadow: 0 16px 40px rgba(48, 37, 73, .16);
+}
+.share-preview-toolbar { display: flex; justify-content: flex-end; height: 44px; flex-shrink: 0; }
+.share-preview-close {
+  display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  margin: 0; padding: 0; background: transparent; border-radius: 50%; line-height: 1;
+}
+.share-preview-close::after, .share-preview-save::after { border: 0; }
+.share-preview-close image { width: 20px; height: 20px; }
+.share-preview-viewport { position: relative; width: 100%; overflow: hidden; flex-shrink: 0; border-radius: 14px; background: @colors-page; }
+.share-preview-image { display: block; width: 100%; }
+.share-preview-fade { position: absolute; bottom: 0; left: 0; right: 0; height: 27.273%; min-height: 60px; pointer-events: none; }
+.share-preview-blur, .share-preview-white { position: absolute; inset: 0; }
+// Progressive backdrop blur; the white fade is also a fallback on older WebViews.
+.share-preview-blur-one { top: 0; -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); }
+.share-preview-blur-two { top: 30%; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.share-preview-blur-three { top: 60%; -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
+.share-preview-white { background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,.58) 55%, #fff); }
+.share-preview-actions { display: flex; flex-direction: column; gap: 16px; flex-shrink: 0; }
+.share-preview-hint { display: block; color: @colors-secondary; font-size: 12px; line-height: 20px; text-align: center; }
+.share-preview-save { display: flex; align-items: center; justify-content: center; height: 52px; width: 100%; margin: 0; padding: 0 12px; box-sizing: border-box; border-radius: 16px; background: @colors-primary; color: @colors-inverse; font-size: 16px; font-weight: 500; line-height: 26px; }
+.share-preview-save[disabled] { background: @colors-primary; color: @colors-inverse; opacity: .65; }

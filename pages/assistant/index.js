@@ -1,4 +1,5 @@
 import { shareCard, timelineCard } from '../../utils/share';
+import { assistantShareMethods } from '../../utils/assistant-share';
 import { previewIngredientExample } from '../../utils/preview-ingredient-example';
 import { setModalData, syncModalTabBar } from '../../utils/modal-layout';
 import { downloadPetImage } from '../../api/miniprogram';
@@ -131,6 +132,15 @@ Page({
     ],
     welcomePromptIndex: 0,
     welcomePrompts: WELCOME_PROMPT_GROUPS[0],
+    showSharePreview: false,
+    sharePreviewSrc: '',
+    sharePreviewHeight: 440,
+    sharePreviewCropped: false,
+    shareImageCount: 0,
+    shareSaving: false,
+    shareSaved: false,
+    shareSaveError: '',
+    sharingReplyId: '',
     chatMessages: [],
     keyboardHeight: 0,
     currentFood: FOODS.current[0],
@@ -195,6 +205,7 @@ Page({
     syncModalTabBar(this);
     const account = accountKey('assistant');
     if (this._account && this._account !== account) {
+      this.clearSharePreview();
       this._cloudConversationId = '';
       this._lastCloudPayload = null;
       this._lastCloudImages = [];
@@ -734,6 +745,8 @@ Page({
     });
   },
   onUnload() {
+    this._shareDisposed = true;
+    this.clearSharePreview();
     this._sendVersion = (this._sendVersion || 0) + 1;
     if (this._sendRequest && this._sendRequest.abort) this._sendRequest.abort();
   },
@@ -781,4 +794,5 @@ Page({
     }
   },
   ...chatMethods,
+  ...assistantShareMethods,
 });

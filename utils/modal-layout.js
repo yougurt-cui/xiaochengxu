@@ -9,6 +9,7 @@ const modalKeys = [
   'showExitModal',
   'showChatPetPicker',
   'showDailyRecord',
+  'showSharePreview',
 ];
 export function hasOpenModal(data) {
   return modalKeys.some((key) => !!data[key]);
