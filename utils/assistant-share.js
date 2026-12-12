@@ -32,6 +32,22 @@ export function shareBlocks(message) {
       }
     });
     card = ''; tone = '';
+    const overview = health.community_overview;
+    if (overview && overview.status === 'ready') {
+      add(overview.title || '社区数据概览', true);
+      add(overview.window_label);
+      add(`有效经验记录 ${overview.valid_experience_count || 0} 条 · 因素明确记录 ${overview.factor_explicit_count || 0} 条 · 有措施反馈记录 ${overview.action_feedback_count || 0} 条`);
+      if (Array.isArray(overview.factors) && overview.factors.length) {
+        add('社区提到的主要原因（提及率）', true);
+        overview.factors.forEach((factor) => add(`· ${factor.label}：${factor.rate}%`));
+        add(overview.factor_note);
+      }
+      if (Array.isArray(overview.solutions) && overview.solutions.length) {
+        add('大家都怎么解决？（实际反馈）', true);
+        overview.solutions.forEach((solution) => add(`· ${solution.label}：改善率 ${solution.improvement_rate}%`));
+      }
+      add(overview.disclaimer);
+    }
     add(health.review_note); section('继续了解', health.questions);
   } else if (report) {
     add(`${report.pet.name || '当前宠物'}的饮食报告`, true);
