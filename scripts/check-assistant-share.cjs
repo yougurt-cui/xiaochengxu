@@ -25,12 +25,28 @@ vm.runInNewContext(`${read('utils/modal-layout.js')}\n${read('utils/assistant-sh
   downloadPetImage: async () => { throw new Error('unexpected image fetch'); }, isPrivatePetImage: () => false,
 });
 const groups = Array.from({ length: 9 }, (_, i) => ({ cause: `原因${i}`, mechanism: '完整原因说明'.repeat(60), manifestations: ['表现'], supporting: ['依据'], solution: { version: 1, status: 'matched', scenario: '适用情形', linked_cause: `原因${i}`, steps: ['措施'], escalation: '及时就医' } }));
-const messages = [{ id: 'u0', role: 'user', text: '旧问题' }, { id: 'a0', role: 'assistant', text: '旧回复' }, { id: 'u1', role: 'user', text: '这次的问题' }, { id: 'a1', role: 'assistant', healthKnowledge: { text: '需要核对', groups, review_note: '请咨询兽医' } }, { id: 'u2', role: 'user', text: '后续问题' }];
+const communityOverview = {
+  version: 1,
+  status: 'ready',
+  title: '社区数据概览',
+  window_label: '近6个月相关讨论分析',
+  valid_experience_count: 410,
+  factor_explicit_count: 62,
+  action_feedback_count: 94,
+  factors: [{ factor_code: 'FORMULA_INTOLERANCE', label: '配方不耐受', rate: 42 }],
+  factor_note: '以62条因素明确的记录为分母，允许一个案例关联多个因素。',
+  solutions: [{ solution_code: 'SWITCH_OR_REVERT_FOOD', label: '更换/恢复原粮', improvement_rate: 69 }],
+  disclaimer: '统计来自社区真实经验分享，仅作日常观察参考，不构成医疗诊断或疗效保证。',
+};
+const messages = [{ id: 'u0', role: 'user', text: '旧问题' }, { id: 'a0', role: 'assistant', text: '旧回复' }, { id: 'u1', role: 'user', text: '这次的问题' }, { id: 'a1', role: 'assistant', healthKnowledge: { text: '需要核对', groups, community_overview: communityOverview, review_note: '请咨询兽医' } }, { id: 'u2', role: 'user', text: '后续问题' }];
 assert.equal(api.findSharePair(messages, 'a1').question.id, 'u1');
 for (const extra of [{}, { error: true }, { response_type: 'processing' }]) assert.equal(api.findSharePair([{ id: 1, role: 'assistant', ...extra }], 1), null);
 const blocks = api.shareBlocks(messages[3]);
 assert(blocks.some(b => b.text === '原因8' && b.card === 'cause-8'));
 assert(blocks.some(b => b.text === '及时就医' && b.tone === 'solution'));
+assert(blocks.some(b => b.text === '社区数据概览' && b.heading));
+assert(blocks.some(b => b.text.includes('配方不耐受：42%')));
+assert(blocks.some(b => b.text.includes('更换/恢复原粮：改善率 69%')));
 assert.equal(api.wrapPosterText(ctx, '猫🐱咪\n下一行', 16).join('|'), '猫🐱|咪|下一|行');
 function page(chatMessages = messages) { return { ...api.assistantShareMethods, data: { chatMessages }, setData(patch) { Object.assign(this.data, patch); }, getTabBar() { return { setData(o) { tabHidden = o.modalHidden; } }; }, createSelectorQuery() { return { select() { return this; }, fields() { return this; }, exec(cb) { cb([{ node: canvas }]); } }; } }; }
 const event = { currentTarget: { dataset: { id: 'a1' } } };

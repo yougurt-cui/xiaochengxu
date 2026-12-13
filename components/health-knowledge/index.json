@@ -1,1 +1,6 @@
-{"component":true}
+{
+  "component": true,
+  "usingComponents": {
+    "community-overview": "../community-overview/index"
+  }
+}

@@ -1,0 +1,68 @@
+<view wx:if="{{ready && overview}}" class="community-overview">
+  <view class="co-header">
+    <view class="co-title-wrap">
+      <image class="co-header-icon" src="/static/assistant/community/chart.svg" mode="aspectFit" />
+      <text class="co-title">{{overview.title || '社区数据概览'}}</text>
+    </view>
+    <text wx:if="{{overview.window_label}}" class="co-window">{{overview.window_label}}</text>
+  </view>
+
+  <view class="co-stats">
+    <view class="co-stat-card">
+      <image class="co-stat-icon" src="/static/assistant/community/comment.svg" mode="aspectFit" />
+      <text class="co-stat-num">{{overview.valid_experience_count}}</text>
+      <text class="co-stat-label">有效经验记录</text>
+    </view>
+    <view class="co-stat-card">
+      <image class="co-stat-icon" src="/static/assistant/community/layers.svg" mode="aspectFit" />
+      <text class="co-stat-num">{{overview.factor_explicit_count}}</text>
+      <text class="co-stat-label">因素明确记录</text>
+    </view>
+    <view class="co-stat-card">
+      <image class="co-stat-icon" src="/static/assistant/community/check.svg" mode="aspectFit" />
+      <text class="co-stat-num">{{overview.action_feedback_count}}</text>
+      <text class="co-stat-label">有措施反馈记录</text>
+    </view>
+  </view>
+
+  <view wx:if="{{factors.length}}" class="co-panel">
+    <view class="co-panel-head">
+      <text class="co-accent-star">✦</text>
+      <text class="co-panel-title">社区提到的主要原因</text>
+      <text class="co-panel-sub">（提及率）</text>
+    </view>
+    <view class="co-factor-list">
+      <view wx:for="{{factors}}" wx:key="factor_code" class="co-factor-row">
+        <view class="co-factor-name">
+          <image class="co-factor-icon" src="{{item.iconSrc}}" mode="aspectFit" />
+          <text class="co-factor-label">{{item.label}}</text>
+        </view>
+        <view class="co-bar-track">
+          <view class="co-bar-fill" style="width: {{item.barWidth}}%;"></view>
+        </view>
+        <text class="co-factor-rate">{{item.rate}}%</text>
+      </view>
+    </view>
+    <text wx:if="{{overview.factor_note}}" class="co-footnote">* {{overview.factor_note}}</text>
+  </view>
+
+  <view wx:if="{{solutions.length}}" class="co-panel co-solutions-panel">
+    <view class="co-panel-head">
+      <text class="co-accent-crown">♛</text>
+      <text class="co-panel-title">大家都怎么解决？</text>
+      <text class="co-panel-sub">（实际反馈）</text>
+    </view>
+    <view class="co-solutions-grid">
+      <view wx:for="{{solutions}}" wx:key="solution_code" class="co-solution-card">
+        <image class="co-solution-icon" src="{{item.iconSrc}}" mode="aspectFit" />
+        <text class="co-solution-label">{{item.label}}</text>
+        <view class="co-solution-rate">
+          <text class="co-rate-prefix">改善率</text>
+          <text class="co-rate-value">{{item.improvement_rate}}%</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <text wx:if="{{overview.disclaimer}}" class="co-disclaimer">{{overview.disclaimer}}</text>
+</view>
