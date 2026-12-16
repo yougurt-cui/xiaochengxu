@@ -37,6 +37,7 @@ async function run() {
   reply(old, { valid: false, error: '无效' });
   await first;
   assert.equal(code.data.themeName, '新春贺岁');
+  assert.equal(code.data.springTheme, true);
   assert.equal(code.data.promptValid, true);
   storage.set('miniprogram_token', 'test');
   code.data.photoPath = 'pet.jpg';
@@ -50,6 +51,7 @@ async function run() {
   again.fail(); await retry;
   code.recreate();
   code.onCodeInput({ detail: { value: '无效' } });
+  assert.equal(code.data.springTheme, false, "editing the code clears the previous gallery");
   const bad = code.validateCode();
   reply(calls.pop(), { valid: false, error: '口令已过期' });
   await bad;

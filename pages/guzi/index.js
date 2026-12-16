@@ -19,12 +19,19 @@ const STYLE_CARDS = [
   { id: 'felt-relief', name: '毛毡浮雕', description: '蓬松羊毛 · 立体手作', image: 'assets/styles/felt-relief.jpg' },
 ];
 
+// Keep both selections visible when the gallery folds back to one row.
+function featuredStyles(styles) {
+  const remaining = 3 - styles.filter(item => item.selected).length;
+  let unselected = 0;
+  return styles.filter(item => item.selected || ++unselected <= remaining);
+}
+
 Page({
   data: {
     state: 'editing', photoPath: '', originalPath: '', prompt: DEFAULT_PROMPT,
     promptValid: !!DEFAULT_PROMPT.trim(), promptCount: Array.from(DEFAULT_PROMPT).length, promptLimit: PROMPT_LIMIT,
-    passcodeMode: true, checkingCode: false, codeError: '', themeName: '', themeDescription: '', resultTaskId: '',
-    mode: 'prompt', badgeStyles: [], badgeStyle: '', badgeName: '',
+    passcodeMode: true, checkingCode: false, codeError: '', themeName: '', themeDescription: '', springTheme: false, resultTaskId: '',
+    mode: 'prompt', badgeStyles: [], featured: [], expanded: false, badgeStyle: '', badgeName: '',
     selectedBadgeIds: [], results: [], activeResult: 0, completedCount: 0, batchRunning: false, batchSaving: false, hasUnfinished: false,
     stylesLoading: false, stylesError: false,
     demoImage: DEMO_IMAGE, resultPath: '', resultSaved: false, isDemo: false, preview: 'badge',
@@ -89,7 +96,7 @@ Page({
           : supported.slice(0, 1).map(item => item.id);
         const badgeStyles = supported.map(item => ({ ...item, selected: selectedBadgeIds.includes(item.id) }));
         const badge = badgeStyles.find(item => item.id === this.data.badgeStyle) || badgeStyles[0];
-        this.setData({ badgeStyles, selectedBadgeIds, passcodeMode: result.passcode_mode_enabled === true,
+        this.setData({ badgeStyles, featured: featuredStyles(badgeStyles), selectedBadgeIds, passcodeMode: result.passcode_mode_enabled === true,
           ...(!this._modeTouched && badgeStyles.length ? { mode: 'badge' } : {}),
           badgeStyle: badge ? badge.id : '', badgeName: badge ? badge.name : '' });
       }
@@ -106,6 +113,9 @@ Page({
     if (this.data.inputFocused) wx.hideKeyboard();
     this.setData({ mode, error: '', inputFocused: false });
   },
+  toggleStyles() {
+    this.setData({ expanded: !this.data.expanded });
+  },
   selectBadgeStyle(event) {
     if (this.data.state !== 'editing') return;
     const id = event.currentTarget.dataset.id;
@@ -115,8 +125,9 @@ Page({
     else if (ids.length < 2) ids = [...ids, id];
     else { wx.showToast({ title: '最多选两种，请先取消一种', icon: 'none' }); return; }
     this._badgeTouched = true;
+    const badgeStyles = this.data.badgeStyles.map(item => ({ ...item, selected: ids.includes(item.id) }));
     this.setData({ selectedBadgeIds: ids, badgeStyle: ids[0] || '', error: '',
-      badgeStyles: this.data.badgeStyles.map(item => ({ ...item, selected: ids.includes(item.id) })) });
+      badgeStyles, featured: featuredStyles(badgeStyles) });
   },
   onUnload() {
     this._alive = false;
@@ -146,7 +157,7 @@ Page({
     const prompt = event.detail.value;
     if (this._codeTimer) clearTimeout(this._codeTimer);
     this._codeVersion = (this._codeVersion || 0) + 1;
-    this.setData({ prompt, promptValid: false, checkingCode: !!prompt.trim(), codeError: '', themeName: '', themeDescription: '', error: '' });
+    this.setData({ prompt, promptValid: false, checkingCode: !!prompt.trim(), codeError: '', themeName: '', themeDescription: '', springTheme: false, error: '' });
     if (prompt.trim()) this._codeTimer = setTimeout(() => this.validateCode(), 400);
   },
   async validateCode() {
@@ -159,6 +170,7 @@ Page({
       const result = await api('/image-generations/passcodes/validate', 'POST', { passcode });
       if (!this._alive || version !== this._codeVersion) return;
       this.setData({ checkingCode: false, promptValid: result.valid === true,
+        springTheme: result.valid === true && /春节|新春|贺岁|农历新年/.test(result.theme_name || ''),
         themeName: result.theme_name || '', themeDescription: result.description || '',
         codeError: result.valid ? '' : result.error || '口令无效或活动已结束' });
     } catch (error) {

@@ -1,39 +1,61 @@
-<view class="guzi-page {{state === 'editing' || mode === 'badge' ? 'multi-style-page' : ''}} {{state === 'editing' ? 'editing-page' : ''}} {{state === 'generating' ? 'generating-page' : ''}} {{state === 'success' ? 'result-page' : ''}} {{inputFocused ? 'keyboard-open' : ''}}">
-  <view class="guzi-header"><page-header title="生成谷子" back custom-back bind:back="leavePage" /></view>
+<view class="guzi-page {{state === 'editing' && mode === 'prompt' ? 'avatar-editor' : ''}} {{state === 'editing' || mode === 'badge' ? 'multi-style-page' : ''}} {{state === 'editing' ? 'editing-page' : ''}} {{state === 'generating' ? 'generating-page' : ''}} {{state === 'success' ? 'result-page' : ''}} {{inputFocused ? 'keyboard-open' : ''}}">
+  <view class="guzi-header"><page-header title="生成谷子" back search="{{state === 'editing'}}" custom-back bind:back="leavePage">
+    <view slot="search" class="diy-title">
+      <block wx:if="{{mode === 'prompt'}}">生成谷子 🎊</block>
+      <block wx:else><image src="assets/diy/paw-pink.svg" />毛孩子专属DIY</block>
+    </view>
+  </page-header></view>
   <view class="guzi-body">
     <block wx:if="{{state === 'editing'}}">
-      <view wx:if="{{!photoPath}}" class="guzi-title">让可爱，有“徽”可藏</view>
-      <view wx:if="{{!photoPath}}" class="guzi-card upload-card">
-        <view class="badge-example">
-          <view class="badge-mockup">
-            <view class="badge-face"><image src="{{demoImage}}" mode="aspectFill" /><view class="badge-gloss"></view></view>
-          </view>
-          <text class="small-label">58mm 徽章效果</text>
-        </view>
-        <button class="upload-zone" bindtap="choosePhoto" disabled="{{choosing}}">
-          <view class="upload-plus"><p-icon name="plus" size="28" /></view>
-          <text class="upload-action">上传宠物照片</text>
-          <text class="upload-format">JPG / PNG · 10MB 内</text>
+      <view wx:if="{{mode === 'prompt'}}" class="avatar-hero">
+        <image src="assets/result/paw-purple.svg" class="avatar-paw" />
+        <view>定制毛孩子专属头像<image src="assets/diy/swoosh.svg" /></view>
+        <image class="peek-cat" src="assets/diy/peek.svg" />
+      </view>
+      <view wx:else class="diy-hero">
+        <image class="hero-cat" src="assets/diy/kitten.png" mode="aspectFit" aria-hidden="true" />
+        <view class="hero-copy">把我家毛孩子<image src="assets/diy/heart.svg" /></view>
+        <view class="hero-copy">变成专属周边吧！</view>
+        <text class="hero-tag">AI创意转绘 · 徽章 / 冰箱贴 / 头像</text>
+      </view>
+      <view class="pet-card">
+        <image wx:if="{{mode === 'badge'}}" class="pet-rays" src="assets/diy/rays.svg" aria-hidden="true" />
+        <button class="pet-frame" bindtap="{{photoPath ? 'recropPhoto' : 'choosePhoto'}}" disabled="{{choosing}}" aria-label="{{photoPath ? '调整裁剪' : '上传宠物照片'}}">
+          <image src="{{photoPath || demoImage}}" mode="aspectFill" />
+          <text wx:if="{{!photoPath}}">效果示例</text>
         </button>
+        <view class="pet-info">
+          <view class="pet-heading"><image wx:if="{{mode === 'badge'}}" class="paw" src="assets/diy/paw.svg" />我的毛孩子</view>
+          <block wx:if="{{photoPath}}">
+            <view wx:if="{{mode === 'prompt'}}" class="avatar-status">已上传 · 毛孩子萌照 🐾</view>
+            <view wx:else class="photo-status"><text>✓</text>已上传照片</view>
+            <button class="crop-action" bindtap="recropPhoto"><image src="{{mode === 'prompt' ? 'assets/diy/scissors.svg' : 'assets/diy/crop.svg'}}" />调整裁剪</button>
+            <button bindtap="choosePhoto" disabled="{{choosing}}"><image src="assets/replace.svg" />更换照片</button>
+          </block>
+          <block wx:else>
+            <text class="photo-limit">JPG / PNG · 10MB 内</text>
+            <button class="upload-pet" bindtap="choosePhoto" disabled="{{choosing}}">＋ 上传宠物照片</button>
+            <button class="direct-claim" bindtap="openClaim">已有图片？直接制作 ›</button>
+          </block>
+        </view>
       </view>
-      <view wx:else class="guzi-card compact-photo">
-        <image src="{{photoPath}}" mode="aspectFill" /><text>宠物照片</text>
-        <button bindtap="choosePhoto" disabled="{{choosing}}">更换</button><button bindtap="recropPhoto">裁剪</button>
-      </view>
-      <view class="guzi-card prompt-card">
-        <view wx:if="{{badgeStyles.length}}" class="style-tags mode-tabs">
-          <button class="style-tag {{mode === 'badge' ? 'active' : ''}}" data-mode="badge" bindtap="setMode">徽章转绘</button>
-          <button class="style-tag {{mode === 'prompt' ? 'active' : ''}}" data-mode="prompt" bindtap="setMode">自定义头像</button>
+      <view class="prompt-card">
+        <view wx:if="{{badgeStyles.length}}" class="mode-tabs">
+          <button class="{{mode === 'badge' ? 'active' : ''}}" data-mode="badge" bindtap="setMode"><text wx:if="{{mode === 'badge'}}">✦</text>徽章转绘</button>
+          <button class="{{mode === 'prompt' ? 'active' : ''}}" data-mode="prompt" bindtap="setMode"><text wx:if="{{mode === 'prompt'}}">🪄</text><image wx:else src="assets/diy/photo.svg" />自定义头像</button>
         </view>
         <view class="mode-content">
           <view wx:if="{{mode === 'badge'}}" class="badge-panel">
-            <button wx:if="{{stylesError}}" class="style-tag" bindtap="loadPromptStyles">重新加载风格</button>
-            <text wx:if="{{stylesLoading}}" class="small-label">加载风格中…</text>
-            <text class="style-help">最多选 2 种，每种生成 1 张 · 图片为效果示例</text>
+            <view class="style-heading">
+              <image class="paw" src="assets/diy/paw.svg" />选择创作风格<text>（最多选2种）</text>
+              <button wx:if="{{badgeStyles.length > 3}}" bindtap="toggleStyles">{{expanded ? '收起风格' : '全部风格'}}<view class="chevron {{expanded ? 'up' : ''}}"></view></button>
+            </view>
             <view class="style-grid">
-              <button wx:for="{{badgeStyles}}" wx:key="id" class="style-card {{item.selected ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectBadgeStyle" aria-label="{{item.name}}，{{item.selected ? '已选中' : '未选中'}}">
+              <button wx:for="{{expanded ? badgeStyles : featured}}" wx:key="id" class="style-card {{item.selected ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="selectBadgeStyle" aria-label="{{item.name}}，{{item.selected ? '已选中' : '未选中'}}，{{item.description}}">
                 <view class="style-check">{{item.selected ? '✓' : ''}}</view>
-                <image wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFit" /><view wx:else class="style-placeholder"><text>✦</text><text>效果示例待补充</text></view><text class="style-name">{{item.name}}</text><text class="style-description">{{item.description}}</text>
+                <image wx:if="{{item.image}}" src="{{item.image}}" mode="aspectFill" />
+                <view wx:else class="style-placeholder">✦</view>
+                <text class="style-name">{{item.name}}</text>
               </button>
             </view>
           </view>
@@ -41,13 +63,28 @@
             <button wx:if="{{stylesError}}" bindtap="loadPromptStyles">重新加载活动</button>
             <text wx:else>正在加载活动…</text>
           </view>
-          <view wx:elif="{{passcodeMode}}" class="code-panel">
-            <text class="card-title">活动口令</text>
-            <input class="code-input" value="{{prompt}}" placeholder="输入口令，解锁专属头像" maxlength="-1" bindinput="onCodeInput" bindfocus="onPromptFocus" bindblur="onPromptBlur" confirm-type="done" />
-            <text wx:if="{{checkingCode}}">正在验证口令…</text>
-            <block wx:elif="{{promptValid}}"><text class="code-theme">{{themeName}}</text><text>{{themeDescription}}</text></block>
-            <block wx:elif="{{codeError}}"><text class="field-error">{{codeError}}</text><button bindtap="validateCode">重新验证</button></block>
-          </view>
+          <block wx:elif="{{passcodeMode}}">
+            <view class="code-panel">
+              <view class="code-heading">活动口令 🧧<text>限定主题</text></view>
+              <view class="code-field">
+                <input class="code-input" value="{{prompt}}" placeholder="请输入活动口令" maxlength="-1" bindinput="onCodeInput" bindfocus="onPromptFocus" bindblur="onPromptBlur" confirm-type="done" />
+                <text wx:if="{{checkingCode}}" class="checking">验证中…</text>
+                <view wx:elif="{{promptValid}}" class="unlocked"><text>✓</text>已解锁专属主题</view>
+              </view>
+              <view wx:if="{{codeError}}" class="code-retry"><text>{{codeError}}</text><button bindtap="validateCode">重新验证</button></view>
+              <text wx:else>输入特定口令，解锁限定主题头像</text>
+            </view>
+            <view wx:if="{{promptValid}}" class="theme-card {{springTheme ? 'spring' : ''}}">
+              <image wx:if="{{springTheme}}" class="lanterns" src="assets/diy/lanterns.svg" />
+              <view class="theme-heading">{{springTheme ? '🧧 解锁效果示例' : '✦ 已解锁主题'}}</view>
+              <view class="theme-description">{{themeName || '专属主题'}}{{themeDescription ? ' · ' + themeDescription : springTheme ? ' · 生成毛孩子的专属贺岁头像' : ''}}</view>
+              <view wx:if="{{springTheme}}" class="theme-gallery">
+                <view wx:for="{{[0, 1, 2]}}" wx:key="*this" class="theme-sample">
+                  <image src="assets/diy/spring.jpg" style="margin-left: -{{item * 100}}%" mode="scaleToFill" />
+                </view>
+              </view>
+            </view>
+          </block>
           <view wx:else class="custom-panel">
             <text class="card-title">想把毛孩子画成什么样？</text>
             <text class="prompt-guide">可以从画风、穿着动作、场景和配色说起，再补充想保留或不要的细节。不必全部填写。</text>
@@ -129,9 +166,16 @@
   </view>
   <view wx:if="{{!inputFocused}}" class="guzi-footer">
     <block wx:if="{{state === 'editing'}}">
-      <button wx:if="{{!photoPath}}" class="direct-claim" bindtap="openClaim">已有图片？直接制作徽章或冰箱贴 ›</button>
-      <text wx:else class="selection-summary">{{mode === 'badge' ? '已选 ' + selectedBadgeIds.length + ' 种风格 · 将生成 ' + selectedBadgeIds.length + ' 张作品' : passcodeMode ? (themeName || '输入活动口令生成头像') : '按自定义描述生成 1 张作品'}}</text>
-      <button class="primary" disabled="{{!photoPath || (mode === 'badge' ? !selectedBadgeIds.length : !promptValid) || choosing}}" bindtap="generate">{{photoPath ? (mode === 'badge' ? '生成 ' + selectedBadgeIds.length + ' 张专属谷子' : '生成卡通头像') : '先上传宠物照片'}}</button>
+      <view class="selection-summary" wx:if="{{mode === 'badge'}}">
+        <view>已选 {{selectedBadgeIds.length}}/2 种风格</view>
+        <text>将生成 {{selectedBadgeIds.length}} 张作品</text>
+      </view>
+      <button wx:if="{{mode === 'prompt'}}" class="primary" disabled="{{choosing || (photoPath && !promptValid)}}" bindtap="generate">
+        <text>✦</text>{{photoPath ? '生成专属头像' : '上传宠物照片'}}<text>✦</text>
+      </button>
+      <button wx:else class="primary" disabled="{{choosing || (photoPath && !selectedBadgeIds.length)}}" bindtap="generate">
+        <text>✦</text>{{photoPath ? '生成我的专属作品' : '上传宠物照片'}} →<image src="assets/result/paw-purple.svg" />
+      </button>
     </block>
     <block wx:elif="{{state === 'generating'}}">
       <button wx:if="{{completedCount}}" class="primary" bindtap="viewCompleted">查看已完成作品</button>
