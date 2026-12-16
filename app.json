@@ -9,7 +9,7 @@
     {
       "root": "pages/guzi",
       "name": "guzi",
-      "pages": ["index", "crop", "emoji", "play"]
+      "pages": ["index", "crop", "emoji", "play", "claim", "address", "orders"]
     },
     {
       "root": "pages/halloween",
@@ -45,16 +45,6 @@
       "root": "pages/chat",
       "name": "chat",
       "pages": ["index"]
-    },
-    {
-      "root": "pages/login",
-      "name": "login",
-      "pages": ["login"]
-    },
-    {
-      "root": "pages/loginCode",
-      "name": "loginCode",
-      "pages": ["loginCode"]
     },
     {
       "root": "pages/dataCenter",

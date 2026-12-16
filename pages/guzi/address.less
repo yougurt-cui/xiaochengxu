@@ -1,0 +1,17 @@
+@import '../../styles/tokens.less';
+page { background: @colors-page; color: @colors-text; }
+.form-body { padding: 20px 20px calc(152px + env(safe-area-inset-bottom)); }
+.success-body { padding: 36px 24px calc(164px + env(safe-area-inset-bottom)); }
+.mark { display:flex; align-items:center; justify-content:center; width:64px; height:64px; margin:auto; border-radius:32px; background:@colors-primary; }
+.mark image { width:32px; height:32px; }
+.title { margin:12px 0 24px; text-align:center; font-size:24px; font-weight:500; line-height:34px; }
+.summary { background:@colors-surface; border-radius:20px; padding:20px; display:flex; flex-direction:column; gap:16px; font-size:14px; line-height:20px; word-break:break-all; }
+.activity { font-size:12px; font-weight:500; color:@colors-primary; }
+.name { font-size:16px; font-weight:500; line-height:24px; }
+.small, .error { font-size:12px; line-height:20px; color:@colors-secondary; }
+.error { color:@colors-danger; }
+.divider { height:1px; background:@colors-line; }
+.actions { position:fixed; left:0; right:0; bottom:0; background:@colors-surface; padding:16px 24px calc(20px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:12px; z-index:5; }
+.actions button { width:100%; margin:0; padding:12px; font-size:16px; font-weight:500; line-height:24px; color:white; background:@colors-primary; border-radius:16px; }
+.actions button[disabled] { opacity:.6; }
+.actions .secondary { color:@colors-primary; background:@colors-primarySoft; }

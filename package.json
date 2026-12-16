@@ -11,7 +11,7 @@
     "theme": "node scripts/build-theme.js",
     "test:contracts": "node scripts/check-contracts.cjs",
     "test:halloween": "node scripts/check-halloween.cjs && node scripts/check-halloween-task-prompt.cjs",
-    "test:guzi": "node scripts/check-guzi.cjs && node scripts/check-guzi-generation.cjs && node scripts/check-guzi-leave.cjs && node scripts/check-guzi-permissions.cjs && node scripts/check-guzi-intro.cjs && node scripts/check-guzi-multistyle.cjs",
+    "test:guzi": "node scripts/check-guzi.cjs && node scripts/check-guzi-generation.cjs && node scripts/check-guzi-leave.cjs && node scripts/check-guzi-permissions.cjs && node scripts/check-guzi-intro.cjs && node scripts/check-guzi-multistyle.cjs && node scripts/check-guzi-claims.cjs",
     "test:emoji": "node scripts/check-emoji.cjs",
     "test:assistant-share": "node scripts/check-assistant-share.cjs",
     "test:health-analysis": "node scripts/check-health-analysis.cjs",

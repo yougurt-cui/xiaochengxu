@@ -58,8 +58,8 @@ Component({
         isSidebar: false,
       },
       {
-        title: '登录注册页',
-        url: 'pages/login/login',
+        title: '微信登录',
+        url: 'pages/my/info-edit/index?auth=1',
         isSidebar: false,
       },
     ],

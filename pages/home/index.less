@@ -484,7 +484,11 @@
 // Figma 18:32 — native page layout, with live pet and community data.
 .home-page {
   color: #393047;
-  background: linear-gradient(180deg, #c8eee2 0, #f5f5eb 620rpx, #fff9f6 1630rpx);
+  background:
+    radial-gradient(ellipse 48% 260rpx at 88% 200rpx, fade(@colors-accent, 65%) 0%, fade(@colors-accent, 0%) 100%),
+    radial-gradient(ellipse 58% 300rpx at 100% 360rpx, rgba(255, 201, 182, .55) 0%, rgba(255, 201, 182, 0) 100%),
+    radial-gradient(ellipse 80% 360rpx at 5% 220rpx, fade(@colors-primaryMedium, 90%) 0%, fade(@colors-primaryMedium, 0%) 100%),
+    linear-gradient(180deg, @colors-page 0, @colors-primarySoft 150rpx, @colors-primarySoft 380rpx, @colors-page 780rpx);
 }
 .home-page .screen-body {
   padding: 0 37rpx 80rpx;

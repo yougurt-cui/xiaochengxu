@@ -23,18 +23,19 @@ Page({
   data: {
     state: 'editing', photoPath: '', originalPath: '', prompt: DEFAULT_PROMPT,
     promptValid: !!DEFAULT_PROMPT.trim(), promptCount: Array.from(DEFAULT_PROMPT).length, promptLimit: PROMPT_LIMIT,
+    passcodeMode: true, checkingCode: false, codeError: '', themeName: '', themeDescription: '', resultTaskId: '',
     mode: 'prompt', badgeStyles: [], badgeStyle: '', badgeName: '',
     selectedBadgeIds: [], results: [], activeResult: 0, completedCount: 0, batchRunning: false, batchSaving: false, hasUnfinished: false,
     stylesLoading: false, stylesError: false,
     demoImage: DEMO_IMAGE, resultPath: '', resultSaved: false, isDemo: false, preview: 'badge',
     choosing: false, saving: false, sharing: false, inputFocused: false, error: '', generationLabel: '正在生成卡通头像…',
   },
-  onLoad() { this._alive = true; this.loadPromptStyles(); },
+  onLoad(options = {}) { this._activityId = Number(options.activity_id); this._alive = true; this.loadPromptStyles(); },
   onShow() {
     if (this._resultAccount && this._resultAccount !== accountKey('guzi-batch')) {
       if (this._task) this._task.cancel();
       this._resultAccount = null;
-      this.setData({ results: [], completedCount: 0, hasUnfinished: false, resultPath: '', resultSaved: false, state: 'editing' });
+      this.setData({ results: [], completedCount: 0, hasUnfinished: false, resultTaskId: '', resultPath: '', resultSaved: false, state: 'editing' });
     }
     this.updateLeaveAlert();
     if (this._albumSettingsReturn) this._albumSettingsReturn();
@@ -88,7 +89,7 @@ Page({
           : supported.slice(0, 1).map(item => item.id);
         const badgeStyles = supported.map(item => ({ ...item, selected: selectedBadgeIds.includes(item.id) }));
         const badge = badgeStyles.find(item => item.id === this.data.badgeStyle) || badgeStyles[0];
-        this.setData({ badgeStyles, selectedBadgeIds,
+        this.setData({ badgeStyles, selectedBadgeIds, passcodeMode: result.passcode_mode_enabled === true,
           ...(!this._modeTouched && badgeStyles.length ? { mode: 'badge' } : {}),
           badgeStyle: badge ? badge.id : '', badgeName: badge ? badge.name : '' });
       }
@@ -119,10 +120,51 @@ Page({
   },
   onUnload() {
     this._alive = false;
+    if (this._codeTimer) clearTimeout(this._codeTimer);
     if (this._albumSettingsReturn) this._albumSettingsReturn();
     if (this._task) this._task.cancel();
   },
-  onShareAppMessage() { return shareCard('给毛孩子生成专属谷子', '/pages/guzi/index'); },
+  onShareAppMessage() {
+    const query = Number.isSafeInteger(this._activityId) && this._activityId > 0 ? '?activity_id=' + this._activityId : '';
+    return shareCard('给毛孩子生成专属谷子', '/pages/guzi/index' + query);
+  },
+  openClaim() {
+    if (!requireSession()) return;
+    const { state, results, activeResult, resultTaskId, resultPath, isDemo } = this.data;
+    const taskId = results.length ? results[activeResult].taskId : resultTaskId;
+    const generated = state === 'success';
+    if (generated && (!taskId || !resultPath || isDemo)) return;
+    const aid = Number.isSafeInteger(this._activityId) && this._activityId > 0 ? this._activityId : 0;
+    wx.navigateTo({
+      url: '/pages/guzi/claim?activity_id=' + aid,
+      success: res => {
+        if (generated) res.eventChannel.emit('artwork', { taskId, path: resultPath });
+      },
+    });
+  },
+  onCodeInput(event) {
+    const prompt = event.detail.value;
+    if (this._codeTimer) clearTimeout(this._codeTimer);
+    this._codeVersion = (this._codeVersion || 0) + 1;
+    this.setData({ prompt, promptValid: false, checkingCode: !!prompt.trim(), codeError: '', themeName: '', themeDescription: '', error: '' });
+    if (prompt.trim()) this._codeTimer = setTimeout(() => this.validateCode(), 400);
+  },
+  async validateCode() {
+    if (this._codeTimer) clearTimeout(this._codeTimer);
+    const passcode = this.data.prompt.trim();
+    if (!passcode) return;
+    const version = this._codeVersion;
+    this.setData({ checkingCode: true, codeError: '', error: '' });
+    try {
+      const result = await api('/image-generations/passcodes/validate', 'POST', { passcode });
+      if (!this._alive || version !== this._codeVersion) return;
+      this.setData({ checkingCode: false, promptValid: result.valid === true,
+        themeName: result.theme_name || '', themeDescription: result.description || '',
+        codeError: result.valid ? '' : result.error || '口令无效或活动已结束' });
+    } catch (error) {
+      if (this._alive && version === this._codeVersion) this.setData({ checkingCode: false, promptValid: false, codeError: error.message || '校验失败，请重试' });
+    }
+  },
   onPromptInput(event) {
     const prompt = normalizePrompt(event.detail.value);
     this.setData({ prompt, promptValid: !!prompt.trim(), promptCount: Array.from(prompt).length, error: '' });
@@ -177,23 +219,20 @@ Page({
     if (this._task || this._batchRunning || this.data.state === 'generating' || this.data.choosing) return;
     if (this.data.mode === 'badge') return this.generateBatch();
     if (!this.data.photoPath) return this.choosePhoto();
-    const badge = this.data.mode === 'badge';
-    if (badge && this.data.badgeStyles.find(item => item.id === this.data.badgeStyle)?.available === false) {
-      this.setData({ error: '该徽章风格正在配置中，请稍后再试' });
-      return;
-    }
-    if (!badge && !this.data.prompt.trim()) {
+    if (this.data.passcodeMode && !this.data.promptValid) return this.validateCode();
+    if (!this.data.prompt.trim()) {
       this.setData({ error: '请填写头像描述' });
       return;
     }
     if (!requireSession()) return;
     wx.hideKeyboard();
-    this.setData({ results: [], completedCount: 0, hasUnfinished: false, state: 'generating', inputFocused: false, error: '', generationLabel: badge ? '正在转绘宠物徽章…' : '正在生成卡通头像…' });
+    this.setData({ results: [], completedCount: 0, hasUnfinished: false, state: 'generating', inputFocused: false, error: '', generationLabel: '正在生成卡通头像…' });
     wx.pageScrollTo({ scrollTop: 0, duration: 0 });
     let task;
     try {
       task = createGeneration({
-        photoPath: this.data.photoPath, prompt: badge ? '' : this.data.prompt.trim(), style: badge ? this.data.badgeStyle : '',
+        photoPath: this.data.photoPath,
+        ...(this.data.passcodeMode ? { passcode: this.data.prompt.trim() } : { prompt: this.data.prompt.trim() }),
         onStage: stage => {
           if (this._alive && this.data.state === 'generating' && stage === 'preparing') {
             this.setData({ generationLabel: '图片已生成，正在准备完整预览…' });
@@ -204,9 +243,14 @@ Page({
       const result = await task.promise;
       if (!this._alive || this._task !== task) return;
       if (!result || !result.imagePath) throw new Error('未能获取生成结果，请重试');
-      this.setData({ state: 'success', resultPath: result.imagePath, isDemo: !!result.isDemo, preview: 'badge', resultSaved: false });
+      if (result.taskId) this._resultAccount = accountKey('guzi-batch');
+      this.setData({ state: 'success', resultTaskId: result.taskId || '', resultPath: result.imagePath, isDemo: !!result.isDemo, preview: 'badge', resultSaved: false });
       this.updateLeaveAlert();
     } catch (error) {
+      if (this._alive && this.data.passcodeMode && error.statusCode === 400) {
+        this.setData({ state: 'editing', promptValid: false, themeName: '', themeDescription: '', codeError: error.message });
+        return;
+      }
       if (this._alive && !error.cancelled) this.setData({ state: 'failed', error: error.message || '暂时无法生成，请稍后重试。' });
     } finally {
       if (this._task === task) this._task = null;

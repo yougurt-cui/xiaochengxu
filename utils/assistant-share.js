@@ -13,37 +13,21 @@ export function shareBlocks(message) {
   const health = message.healthKnowledge;
   const report = message.guardianReport;
   if (health) {
-    add('可能的原因与判断', true); add(health.text);
+    add('可能的原因与判断', true);
     (health.groups || []).forEach((group, index) => {
       card = `cause-${index}`; tone = 'cause';
       add(group.cause, true); blocks[blocks.length - 1].causeTitle = true; add(group.mechanism);
-      section('伴随表现', group.manifestations?.length ? group.manifestations : ['资料未提供']);
-      section('判断依据', group.supporting?.length ? group.supporting : ['资料未提供']);
-      const solution = group.solution;
-      if (solution?.version === 1) {
-        tone = 'solution'; add('应对措施', true);
-        if (solution.status === 'matched') {
-          add(solution.scenario && `请先核对是否符合此情形：${solution.scenario}`);
-          add(solution.linked_cause && `关联原因：${solution.linked_cause}`);
-          add(solution.action_note); list(solution.steps);
-          add(solution.expected_result && `观察方向（不保证效果）：${solution.expected_result}`);
-          add(solution.escalation); add(solution.review_note);
-        } else add(solution.text);
-      }
     });
     card = ''; tone = '';
     const overview = health.community_overview;
     if (overview && overview.status === 'ready') {
       add(overview.title || '社区数据概览', true);
       add(overview.window_label);
-      add(`有效经验记录 ${overview.valid_experience_count || 0} 条 · 因素明确记录 ${overview.factor_explicit_count || 0} 条 · 有措施反馈记录 ${overview.action_feedback_count || 0} 条`);
       if (Array.isArray(overview.factors) && overview.factors.length) {
-        add('社区提到的主要原因（提及率）', true);
         overview.factors.forEach((factor) => add(`· ${factor.label}：${factor.rate}%`));
-        add(overview.factor_note);
       }
       if (Array.isArray(overview.solutions) && overview.solutions.length) {
-        add('大家都怎么解决？（实际反馈）', true);
+        add('大家都怎么解决？', true);
         overview.solutions.forEach((solution) => add(`· ${solution.label}：改善率 ${solution.improvement_rate}%`));
       }
       add(overview.disclaimer);

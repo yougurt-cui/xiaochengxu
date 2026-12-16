@@ -107,7 +107,7 @@
 .suggestion-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   height: 37rpx;
   padding: 0 22rpx;
   font-size: 22rpx;
@@ -180,13 +180,14 @@
   margin: 0;
   background: transparent;
 }
-.composer-camera image { width: 36.94rpx; height: 33.21rpx; }
-.composer-voice image { width: 26.21rpx; height: 36.01rpx; }
+.composer-camera image,
+.composer-voice image { width: 36rpx; height: 36rpx; }
 .chat-layout .input-actions { gap: 7.5rpx; margin: 0; min-height: 82rpx; flex-shrink: 0; }
-.chat-layout .input-actions button.send-button { width: 82rpx; min-width: 82rpx; height: 82rpx; background: @welcome-primary; }
+.chat-layout .input-actions button.send-button { width: 60rpx; min-width: 60rpx; height: 60rpx; background: @welcome-primary; }
 .chat-layout .input-actions button.send-button[disabled] { opacity: 0.35; }
 .chat-layout .send-button::before { display: none; }
-.send-arrow { width: 22.95rpx; height: 26.21rpx; }
+.send-arrow { width: 20rpx; height: 24rpx; }
+.stop-generating-icon { width: 22rpx; height: 22rpx; border-radius: 4rpx; background: @colors-inverse; }
 .chat-layout .chat-disclaimer { padding-top: 13rpx; font-size: 19rpx; line-height: 28rpx; color: #9e8ca5; }
 .composer-pet-select {
   display: flex;

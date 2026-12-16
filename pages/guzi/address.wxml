@@ -1,0 +1,27 @@
+<page-header title="{{pickup ? '取货地址' : '收货地址'}}" back back-icon="/static/design/address/back.svg" custom-back bind:back="back" />
+<view wx:if="{{!saved}}" class="form-body">
+  <activity-address id="form" address="{{address}}" pickup="{{pickup}}" disabled="{{saving}}" field="{{field}}" error="{{error}}" bind:change="edit" />
+</view>
+<view wx:else class="success-body">
+  <view class="mark"><image src="/static/design/address/check.svg" /></view>
+  <view class="title">{{pickup ? '取货地址' : '收货地址'}}{{activityId ? '已保存' : '已填写'}}</view>
+  <view class="summary">
+    <text class="activity">{{activityName}}</text>
+    <text wx:if="{{address.store_name}}" class="name">{{address.store_name}}</text>
+    <text class="small">{{!pickup ? '寄送到家' : address.store_type === 'pet_hospital' ? '宠物医院' : '宠物店'}}</text>
+    <view>{{address.province}} {{address.province === address.city ? '' : address.city}} {{address.district}}<view>{{address.detail_address}}</view></view>
+    <view class="divider"></view>
+    <view>{{pickup ? '取货人' : '收件人'}}　{{address.recipient_name}}<view>{{pickup ? '手机号' : '联系电话'}}　{{maskedPhone}}</view></view>
+  </view>
+</view>
+<view class="actions">
+  <block wx:if="{{!saved}}">
+    <text wx:if="{{error && !field}}" class="error">{{error}}</text>
+    <button disabled="{{saving}}" loading="{{saving}}" bindtap="save">{{saving ? '保存中' : activityId ? (pickup ? '保存取货地址' : '保存收货地址') : '确认地址'}}</button>
+    <text class="small">{{activityId ? hint : '地址将随本次申领单一起提交'}}</text>
+  </block>
+  <block wx:else>
+    <button bindtap="back">返回活动</button>
+    <button class="secondary" bindtap="modify">修改地址</button>
+  </block>
+</view>

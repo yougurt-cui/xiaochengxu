@@ -43,7 +43,7 @@ assert.equal(api.findSharePair(messages, 'a1').question.id, 'u1');
 for (const extra of [{}, { error: true }, { response_type: 'processing' }]) assert.equal(api.findSharePair([{ id: 1, role: 'assistant', ...extra }], 1), null);
 const blocks = api.shareBlocks(messages[3]);
 assert(blocks.some(b => b.text === '原因8' && b.card === 'cause-8'));
-assert(blocks.some(b => b.text === '及时就医' && b.tone === 'solution'));
+assert(!blocks.some(b => ['伴随表现', '判断依据', '应对措施', '· 表现', '· 依据', '· 措施', '及时就医'].includes(b.text)));
 assert(blocks.some(b => b.text === '社区数据概览' && b.heading));
 assert(blocks.some(b => b.text.includes('配方不耐受：42%')));
 assert(blocks.some(b => b.text.includes('更换/恢复原粮：改善率 69%')));

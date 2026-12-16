@@ -1,0 +1,15 @@
+.card { padding:16px; background:#fff; border-radius:20px; font-size:16px; line-height:24px; color:#292b42; }
+.card + .card { margin-top:16px; }
+.heading, .region { display:flex; align-items:center; justify-content:space-between; }
+.heading { font-weight:500; }
+.minor, .error { font-size:12px; line-height:20px; font-weight:400; color:#747487; }
+.types { display:flex; gap:10px; padding:12px 0 8px; }
+.types button { flex:1; margin:0; height:44px; line-height:42px; border-radius:12px; padding:0; font-weight:500; font-size:14px; border:1px solid #e9e9f1; color:#747487; background:#f8f8fb; }
+.types button::after { border:0; }
+.types .selected { color:#6253d8; background:#eeebfa; border-color:#6253d8; }
+.field { display:flex; flex-direction:column; gap:8px; padding:8px 0 12px; border-bottom:1px solid #e9e9f1; }
+.field input, .field textarea { width:100%; min-height:24px; height:24px; font-size:16px; line-height:24px; padding:0; }
+.placeholder { color:#747487; }
+.region image { flex:none; width:18px; height:18px; margin-right:2px; }
+.invalid { border-color:#b34d59; }
+.error { color:#b34d59; margin-top:4px; }

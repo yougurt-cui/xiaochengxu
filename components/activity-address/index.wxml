@@ -1,0 +1,39 @@
+<view class="card">
+  <view class="heading">{{pickup ? '取货地点' : '收货地点'}}<text class="minor">* 为必填项</text></view>
+  <view wx:if="{{pickup}}" class="types">
+    <button wx:for="{{types}}" wx:key="id" class="{{address.store_type === item.id ? 'selected' : ''}}" aria-pressed="{{address.store_type === item.id}}" disabled="{{disabled}}" data-id="{{item.id}}" bindtap="choose">{{item.name}}</button>
+  </view>
+  <view id="store_name" class="field {{field === 'store_name' ? 'invalid' : ''}}">
+    <text class="minor">门店名称{{pickup ? ' *' : '（选填）'}}</text>
+    <input value="{{address.store_name}}" disabled="{{disabled}}" maxlength="128" placeholder="填写门店全称" placeholder-class="placeholder" data-field="store_name" bindinput="edit" cursor-spacing="160" />
+  </view>
+  <view wx:if="{{field === 'store_name'}}" class="error">{{error}}</view>
+  <picker mode="region" value="{{[address.province, address.city, address.district]}}" disabled="{{disabled}}" data-field="region" bindchange="edit">
+    <view id="region" class="field {{field === 'region' ? 'invalid' : ''}}">
+      <text class="minor">所在地区 *</text>
+      <view class="region {{address.province ? '' : 'placeholder'}}">
+        <text>{{address.province ? address.province + ' / ' + (address.province === address.city ? '' : address.city + ' / ') + address.district : '选择省 / 市 / 区'}}</text>
+        <image src="/static/design/address/right.svg" />
+      </view>
+    </view>
+  </picker>
+  <view wx:if="{{field === 'region'}}" class="error">{{error}}</view>
+  <view id="detail_address" class="field {{field === 'detail_address' ? 'invalid' : ''}}">
+    <text class="minor">详细地址 *</text>
+    <textarea auto-height maxlength="255" disabled="{{disabled}}" value="{{address.detail_address}}" placeholder="街道、门牌号、楼层及房间号" placeholder-class="placeholder" data-field="detail_address" bindinput="edit" cursor-spacing="160" />
+  </view>
+  <view wx:if="{{field === 'detail_address'}}" class="error">{{error}}</view>
+</view>
+<view class="card">
+  <view class="heading">{{pickup ? '取货联系人' : '收货联系人'}}</view>
+  <view id="recipient_name" class="field {{field === 'recipient_name' ? 'invalid' : ''}}">
+    <text class="minor">姓名 *</text>
+    <input maxlength="64" disabled="{{disabled}}" value="{{address.recipient_name}}" placeholder="填写姓名" placeholder-class="placeholder" data-field="recipient_name" bindinput="edit" cursor-spacing="160" />
+  </view>
+  <view wx:if="{{field === 'recipient_name'}}" class="error">{{error}}</view>
+  <view id="phone" class="field {{field === 'phone' ? 'invalid' : ''}}">
+    <text class="minor">{{pickup ? '手机号' : '联系电话'}} *</text>
+    <input type="{{pickup ? 'number' : 'text'}}" maxlength="{{pickup ? 11 : 24}}" disabled="{{disabled}}" value="{{address.phone}}" placeholder="{{pickup ? '11 位手机号' : '手机号或带区号的座机'}}" placeholder-class="placeholder" data-field="phone" bindinput="edit" cursor-spacing="160" />
+  </view>
+  <view wx:if="{{field === 'phone'}}" class="error">{{error}}</view>
+</view>

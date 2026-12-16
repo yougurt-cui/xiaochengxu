@@ -1,0 +1,36 @@
+<page-header title="制作实物" back />
+<view class="sheet">
+  <view class="panel product">
+    <button class="picture" bindtap="chooseImage" disabled="{{busy || taskId}}">
+      <image wx:if="{{path}}" src="{{path}}" mode="aspectFit" />
+      <block wx:else><p-icon name="plus" size="28" />选择图片</block>
+    </button>
+    <view class="grow">
+      <view class="heading">选择实物</view>
+      <view class="choices">
+        <button class="{{product === 'badge' ? 'selected' : ''}}" data-type="badge" disabled="{{busy}}" bindtap="selectProduct">谷子徽章</button>
+        <button class="{{product === 'fridge_magnet' ? 'selected' : ''}}" data-type="fridge_magnet" disabled="{{busy}}" bindtap="selectProduct">冰箱贴</button>
+      </view>
+      <button wx:if="{{path && !taskId}}" class="link" disabled="{{busy}}" bindtap="chooseImage">更换图片</button>
+    </view>
+  </view>
+  <view class="panel">
+    <view class="heading">收货地址</view>
+    <button wx:if="{{addressError}}" class="link" bindtap="loadAddress">{{addressError}} · 重试</button>
+    <block wx:if="{{address.recipient_name}}">
+      <view class="info">{{address.store_name || '寄送到家'}}　{{address.recipient_name}}</view>
+      <view class="muted">{{address.province}} {{address.city}} {{address.district}} {{address.detail_address}}</view>
+    </block>
+    <view class="line">
+      <button class="link" data-mode="pickup" disabled="{{!!busy}}" bindtap="openAddress">{{address.recipient_name && address.store_type !== 'delivery' ? '修改取货地址' : '填写取货地址'}} ›</button>
+      <button class="link" data-mode="delivery" disabled="{{!!busy}}" bindtap="openAddress">{{address.recipient_name && address.store_type === 'delivery' ? '修改寄送地址' : '寄送到家'}} ›</button>
+    </view>
+  </view>
+  <view class="panel">
+    <view class="heading">制作备注</view>
+    <textarea placeholder="选填，例如希望裁切居中" value="{{remark}}" disabled="{{!!busy}}" bindinput="editRemark" maxlength="255" auto-height cursor-spacing="100" />
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <button wx:if="{{submittedId}}" class="action" bindtap="showOrder">申领已提交，查看详情</button>
+  <button wx:else class="action" disabled="{{!!busy}}" loading="{{!!busy}}" bindtap="submit">{{busy || '确认提交申领'}}</button>
+</view>

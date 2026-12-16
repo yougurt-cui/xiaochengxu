@@ -5,6 +5,7 @@ Component({
     inverse: Boolean,
     title: String,
     back: Boolean,
+    backIcon: String,
     customBack: Boolean,
   },
   data: { top: 20, height: 44, right: 100 },

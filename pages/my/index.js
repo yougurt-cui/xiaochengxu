@@ -1,4 +1,4 @@
-import { api, hasSession, mapPet, errorText } from '../../api/miniprogram';
+import { api, requireSession, hasSession, mapPet, errorText } from '../../api/miniprogram';
 import { loadStore, saveStore, accountKey, cachePetList, currentPet } from '../../utils/pet-store';
 
 Page({
@@ -96,6 +96,9 @@ Page({
   },
   openPosts() {
     wx.navigateTo({ url: '/pages/pet-space/library?mode=posts' });
+  },
+  openClaims() {
+    if (requireSession()) wx.navigateTo({ url: '/pages/guzi/orders' });
   },
   openMyGoods() {
     wx.navigateTo({ url: '/pages/goods/mine' });

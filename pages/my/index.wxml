@@ -61,6 +61,11 @@
         </view>
       </button>
 
+      <button class="menu-row" bindtap="openClaims">
+        <image class="menu-image" src="/static/design/claim.svg" />
+        <view class="row-copy">我的申领</view>
+        <view class="profile-end"><text>徽章与冰箱贴</text><image class="menu-arrow" src="/static/design/arrow-small.svg" /></view>
+      </button>
       <button class="menu-row" bindtap="openMyGoods">
         <image class="menu-image" src="/static/design/shop-muted.svg" />
         <view class="row-copy">我的商品</view>

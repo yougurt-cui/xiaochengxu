@@ -1,0 +1,34 @@
+<page-header title="{{id ? '申领详情' : '我的申领'}}" back />
+<view class="sheet">
+  <view wx:if="{{submitted}}" class="heading success">申领已提交</view>
+  <view wx:if="{{error}}" class="panel"><view class="error">{{error}}</view><button class="link" bindtap="refresh">重新加载</button></view>
+  <block wx:if="{{detail}}">
+    <view class="panel product">
+      <image class="picture" src="{{detail.picture}}" mode="aspectFit" />
+      <view class="grow"><view class="heading">{{detail.product_type_label}}</view><view class="status">{{detail.statusLabel}}</view><text class="muted">{{detail.date}}</text></view>
+    </view>
+    <view wx:if="{{detail.tracking_no}}" class="panel">
+      <view class="line"><text class="heading">物流单号</text><button class="link" bindtap="copy">复制</button></view>
+      <view>{{detail.tracking_no}}</view>
+    </view>
+    <view class="panel">
+      <view class="heading">{{detail.recipient_name}}　{{detail.phone}}</view>
+      <view wx:if="{{detail.store_name}}" class="info">{{detail.store_name}}</view>
+      <view class="info">{{detail.province}} {{detail.city}} {{detail.district}} {{detail.detail_address}}</view>
+      <view wx:if="{{detail.remark}}" class="info">备注　{{detail.remark}}</view>
+      <view class="muted info">订单号　{{detail.id}}</view>
+    </view>
+  </block>
+  <button wx:if="{{submitted}}" class="action" bindtap="list">查看全部申领</button>
+  <block wx:if="{{!id}}">
+    <button class="panel product" wx:for="{{items}}" wx:key="id" data-id="{{item.id}}" bindtap="open">
+      <image class="thumb" src="{{item.picture}}" mode="aspectFit" lazy-load />
+      <view class="grow"><view class="heading">{{item.product_type_label}}</view><text class="muted">{{item.date}}</text></view>
+      <text class="status">{{item.statusLabel}} ›</text>
+    </button>
+    <view wx:if="{{!loading && !error && !items.length}}" class="empty"><view class="heading">还没有申领记录</view><button class="action" bindtap="create">去制作谷子</button></view>
+    <button wx:if="{{items.length === limit && limit < 100 && !loading}}" class="link" bindtap="more">查看更多</button>
+    <view wx:if="{{items.length === 100}}" class="muted">仅展示最近 100 条</view>
+  </block>
+  <view wx:if="{{loading}}" class="muted">正在加载…</view>
+</view>

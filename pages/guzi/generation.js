@@ -14,11 +14,11 @@ export function normalizePrompt(value) {
 
 // Cancel stops local upload/polling only. An accepted server task may still finish;
 // keep its identity so retries resume it instead of charging for a second image.
-export function createGeneration({ photoPath, prompt, style = '', output = 'image', play = '', pairScene = '', withCaption = true, onStage = () => {} }) {
+export function createGeneration({ photoPath, prompt, passcode = '', style = '', output = 'image', play = '', pairScene = '', withCaption = true, onStage = () => {} }) {
   const captionMode = output === 'emoji' && style === 'pet-attitude' && !play;
   const captionEnabled = withCaption !== false;
   const token = wx.getStorageSync('miniprogram_token') || '';
-  const storageName = output === 'emoji' ? `emoji-generation:${style}` : style ? `guzi-generation:${style}` : 'guzi-generation';
+  const storageName = passcode ? 'guzi-generation:passcode' : output === 'emoji' ? `emoji-generation:${style}` : style ? `guzi-generation:${style}` : 'guzi-generation';
   const playStore = play ? `${storageName}:${play}` : storageName;
   const taskStore = pairScene && pairScene !== 'door' ? `${playStore}:${pairScene}` : playStore;
   const expected = play === 'ask' || play === 'reply' ? 1 : play ? 2 : 9;
@@ -166,18 +166,21 @@ export function createGeneration({ photoPath, prompt, style = '', output = 'imag
       });
     };
     if (!token) { finish(Object.assign(new Error('请先登录'), { statusCode: 401 })); return; }
-    if (!photoPath || (!style && (!String(prompt || '').trim() || Array.from(prompt).length > PROMPT_LIMIT))) {
+    if (passcode && (style || play || prompt || !passcode.trim())) {
+      finish(new Error('请单独填写有效口令')); return;
+    }
+    if (!photoPath || (!passcode && !style && (!String(prompt || '').trim() || Array.from(prompt).length > PROMPT_LIMIT))) {
       finish(new Error(`请选择照片，并填写 1–${PROMPT_LIMIT} 字描述`)); return;
     }
     try { record = wx.getStorageSync(key); } catch (_) { record = null; }
-    if (!record || record.photoPath !== photoPath || record.prompt !== prompt || (record.style || '') !== style || (captionMode && (record.withCaption !== false) !== captionEnabled)) {
-      record = { photoPath, prompt, style, ...(captionMode ? { withCaption: captionEnabled } : {}), requestId: `guzi_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}` };
+    if (!record || record.photoPath !== photoPath || (record.passcode || '') !== passcode || record.prompt !== prompt || (record.style || '') !== style || (captionMode && (record.withCaption !== false) !== captionEnabled)) {
+      record = { photoPath, prompt, passcode, style, ...(captionMode ? { withCaption: captionEnabled } : {}), requestId: `guzi_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}` };
     }
     persist();
     if (record.taskId) { poll(); return; }
     transport = wx.uploadFile({
       url: endpoint, filePath: photoPath, name: 'image', timeout: 60000,
-      formData: { ...(captionMode ? { with_caption: String(captionEnabled) } : {}), ...(style ? { style } : { prompt }), ...(play ? { play } : {}), ...(pairScene && ['ask', 'reply'].includes(play) ? { pair_scene: pairScene } : {}), request_id: record.requestId },
+      formData: { ...(captionMode ? { with_caption: String(captionEnabled) } : {}), ...(passcode ? { passcode } : style ? { style } : { prompt }), ...(play ? { play } : {}), ...(pairScene && ['ask', 'reply'].includes(play) ? { pair_scene: pairScene } : {}), request_id: record.requestId },
       header: { Authorization: `Bearer ${token}` },
       success(res) {
         if (!ensureActive()) return;
