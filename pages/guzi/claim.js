@@ -40,7 +40,7 @@ Page({
     }
   },
   openAddress(e) {
-    if (this.data.busy || !requireSession()) return;
+    if (this.data.busy || this.data.submittedId || !requireSession()) return;
     const { address, activityId } = this.data;
     const mode = e.currentTarget.dataset.mode;
     wx.navigateTo({
@@ -50,7 +50,15 @@ Page({
           if (this.active()) this.setData({ address: deliveryFields(value), error: '', addressError: '' });
         },
       },
-      success: res => res.eventChannel.emit('initial', address),
+      success: res => res.eventChannel.emit('initial', {
+        address,
+        canSubmit: !!this.data.path,
+        submit: async () => {
+          const id = await this.createOrder();
+          if (!id) throw new Error(this.data.error || '暂时无法提交，请重试');
+        },
+        showOrder: () => this.showOrder(),
+      }),
     });
   },
   chooseImage() {
@@ -69,7 +77,12 @@ Page({
   selectProduct(e) { this.setData({ product: e.currentTarget.dataset.type }); },
   editRemark(e) { this.setData({ remark: e.detail.value }); },
   async submit() {
-    if (this.data.busy || this.data.submittedId || !this.active() || !requireSession()) return;
+    if (this.data.submittedId) return;
+    if (await this.createOrder()) this.showOrder();
+  },
+  async createOrder() {
+    if (this.data.busy || !this.active() || !requireSession()) return;
+    if (this.data.submittedId) return this.data.submittedId;
     try {
       const { path, taskId, product, activityId, remark } = this.data;
       if (!path) throw new Error('请选择制作图片');
@@ -90,7 +103,7 @@ Page({
       if (!order || !order.id) throw new Error('未获取到订单，请重试');
       if (!this.active()) return;
       this.setData({ submittedId: order.id });
-      this.showOrder();
+      return order.id;
     } catch (error) {
       if (this.active()) this.setData({ error: error.message || '提交失败，请重试' });
     } finally {
@@ -98,6 +111,7 @@ Page({
     }
   },
   showOrder() {
+    if (!this.active() || !this.data.submittedId) return;
     wx.redirectTo({ url: '/pages/guzi/orders?id=' + encodeURIComponent(this.data.submittedId) + '&submitted=1' });
   },
 });

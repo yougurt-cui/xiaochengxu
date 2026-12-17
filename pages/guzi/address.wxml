@@ -21,7 +21,9 @@
     <text class="small">{{activityId ? hint : '地址将随本次申领单一起提交'}}</text>
   </block>
   <block wx:else>
-    <button bindtap="back">返回活动</button>
-    <button class="secondary" bindtap="modify">修改地址</button>
+    <text wx:if="{{error}}" class="error">{{error}}</text>
+    <button wx:if="{{canSubmit}}" disabled="{{submitting}}" loading="{{submitting}}" bindtap="confirmClaim">{{submitted ? '查看申请详情' : submitting ? '提交中' : '确认提交申请'}}</button>
+    <button wx:else bindtap="back">去选择制作图片</button>
+    <button wx:if="{{!submitted}}" class="secondary" disabled="{{submitting}}" bindtap="modify">修改地址</button>
   </block>
 </view>

@@ -13,7 +13,7 @@ async function run() {
   const wx = {
     getStorageSync: key => storage.get(key), setStorageSync: (key, value) => storage.set(key, value),
     request: req => { calls.push(req); }, uploadFile: req => { calls.push(req); },
-    navigateTo: opts => { calls.push(opts); }, redirectTo: opts => redirects.push(opts.url),
+    navigateBack: opts => opts.success(), navigateTo: opts => { calls.push(opts); }, redirectTo: opts => redirects.push(opts.url),
     hideKeyboard() {}, pageScrollTo() {}, showToast() {},
   };
   let account = 'a';
@@ -113,11 +113,18 @@ async function run() {
   assert.equal(post.data.image_url, undefined);
   assert.equal(post.data.product_type, 'fridge_magnet');
   post.fail(); await submit;
-  const repeat = claim.submit(), repeated = calls.pop();
+  const pickup = open(claim, 'pickup');
+  const savePickup = pickup.save();
+  reply(calls.pop(), { address: pickup.data.address });
+  await savePickup;
+  const repeat = pickup.confirmClaim(), repeated = calls.pop();
+  assert.equal(repeated.data.address.store_type, 'pet_hospital');
+  assert.equal(repeated.data.product_type, 'fridge_magnet');
   assert.equal(repeated.data.request_id, post.data.request_id);
   reply(repeated, { created: false, order: { id: 'one' } });
   await repeat; await claim.submit();
   assert.equal(redirects.length, 1);
+  assert.equal(redirects[0], '/pages/guzi/orders?id=one&submitted=1');
   const local = page('claim', env);
   local.getOpenerEventChannel = claim.getOpenerEventChannel;
   local.onLoad({}); local.setData({ path: 'local.jpg', address });
@@ -126,7 +133,12 @@ async function run() {
   await delivery.save();
   assert.equal(delivery.data.saved, true);
   assert.equal(calls.length, 0);
-  const localSubmit = local.submit(); await tick();
+  assert.equal(delivery.data.canSubmit, true);
+  const localSubmit = delivery.confirmClaim();
+  await delivery.confirmClaim();
+  delivery.modify();
+  assert.equal(delivery.data.saved, true);
+  await tick();
   const photo = calls.pop();
   assert.ok(photo.url.endsWith('/moment-images'));
   photo.success({ statusCode: 201, data: JSON.stringify({ ok: true, item: { url: '/api/miniprogram/moment-images/local' } }) });
@@ -135,8 +147,26 @@ async function run() {
   assert.equal(localPost.data.activity_id, 0);
   assert.equal(localPost.data.image_task_id, undefined);
   assert.match(localPost.data.image_url, /moment-images\/local$/);
-  reply(localPost, { created: true, order: { id: 'two' } }, 201);
-  await localSubmit;
+  localPost.fail(); await localSubmit;
+  assert.ok(delivery.data.error);
+  assert.equal(delivery.data.submitting, false);
+  assert.equal(redirects.length, 1);
+  const retryDelivery = delivery.confirmClaim();
+  const retryPost = calls.pop();
+  assert.equal(retryPost.data.request_id, localPost.data.request_id);
+  reply(retryPost, { created: true, order: { id: 'two' } }, 201);
+  await retryDelivery;
+  assert.equal(redirects[1], '/pages/guzi/orders?id=two&submitted=1');
+  assert.equal(calls.length, 0);
+  const noImage = page('claim', env);
+  noImage.getOpenerEventChannel = claim.getOpenerEventChannel;
+  noImage.onLoad({});
+  noImage.setData({ address });
+  const missing = open(noImage, 'delivery');
+  await missing.save();
+  assert.equal(missing.data.canSubmit, false);
+  await missing.confirmClaim();
+  assert.equal(calls.length, 0);
   const orders = page('orders', env);
   orders.onLoad({}); orders.onShow();
   reply(calls.pop(), { items: [{ status: 'producing' }] }); await tick();

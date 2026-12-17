@@ -32,5 +32,5 @@
   </view>
   <view wx:if="{{error}}" class="error">{{error}}</view>
   <button wx:if="{{submittedId}}" class="action" bindtap="showOrder">申领已提交，查看详情</button>
-  <button wx:else class="action" disabled="{{!!busy}}" loading="{{!!busy}}" bindtap="submit">{{busy || '确认提交申领'}}</button>
+  <button wx:else class="action" disabled="{{!!busy}}" loading="{{!!busy}}" bindtap="submit">{{busy || '确认提交申请'}}</button>
 </view>

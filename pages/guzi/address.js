@@ -5,7 +5,7 @@ import { accountKey } from '../../utils/pet-store';
 Page({
   data: {
     activityId: 0, pickup: true, address: deliveryFields({ store_type: 'pet_shop' }),
-    saving: false, saved: false, field: '', error: '', maskedPhone: '',
+    saving: false, saved: false, canSubmit: false, submitting: false, submitted: false, field: '', error: '', maskedPhone: '',
     activityName: '宠物谷子活动', hint: '信息仅用于本次活动配送与取货',
   },
   onLoad(options) {
@@ -14,7 +14,7 @@ Page({
     const pickup = options.mode !== 'delivery';
     this.setData({ pickup, activityId: Number.isSafeInteger(id) && id > 0 ? id : 0 });
     this._channel = this.getOpenerEventChannel();
-    this._channel.on('initial', source => {
+    this._channel.on('initial', ({ address: source, canSubmit, submit, showOrder }) => {
       if (!this.active()) return;
       const address = deliveryFields(source);
       if (pickup !== (address.store_type !== 'delivery')) {
@@ -22,7 +22,9 @@ Page({
       }
       if (pickup && address.store_type !== 'pet_hospital') address.store_type = 'pet_shop';
       if (pickup) address.phone = address.phone.replace(/\s/g, '').replace(/^\+?86(?=\d{11}$)/, '');
-      this.setData({ address });
+      this._submit = submit;
+      this._showOrder = showOrder;
+      this.setData({ address, canSubmit });
     });
   },
   onShow() {
@@ -58,9 +60,29 @@ Page({
       if (this.active()) this.setData({ saving: false });
     }
   },
-  modify() { this.setData({ saved: false }); },
+  async confirmClaim() {
+    if (!this.active() || !this.data.saved || this.data.submitting || !this.data.canSubmit) return;
+    this.setData({ submitting: true, error: '' });
+    try {
+      if (!this.data.submitted) await this._submit();
+      if (!this.active()) return;
+      this.setData({ submitted: true });
+      // Remove the editor before replacing the claim form with the order detail.
+      wx.navigateBack({
+        success: this._showOrder,
+        fail: () => {
+          if (this.active()) this.setData({ submitting: false, error: '申请已提交，请点击查看详情' });
+        },
+      });
+    } catch (error) {
+      if (this.active()) this.setData({ submitting: false, error: error.message || '提交失败，请重试' });
+    }
+  },
+  modify() {
+    if (!this.data.submitting && !this.data.submitted) this.setData({ saved: false, error: '' });
+  },
   back() {
-    if (this.data.saving) return;
+    if (this.data.saving || this.data.submitting) return;
     if (getCurrentPages().length > 1) wx.navigateBack();
     else wx.redirectTo({ url: '/pages/guzi/index' });
   },
