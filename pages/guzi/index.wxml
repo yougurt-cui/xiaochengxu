@@ -1,11 +1,11 @@
-<view class="guzi-page {{state === 'editing' && mode === 'prompt' ? 'avatar-editor' : ''}} {{state === 'editing' || mode === 'badge' ? 'multi-style-page' : ''}} {{state === 'editing' ? 'editing-page' : ''}} {{state === 'generating' ? 'generating-page' : ''}} {{state === 'success' ? 'result-page' : ''}} {{inputFocused ? 'keyboard-open' : ''}}">
+<view class="guzi-page {{state === 'editing' && mode === 'prompt' ? 'avatar-editor' : ''}} {{state === 'editing' ? 'editing-page' : 'studio-page'}} {{inputFocused ? 'keyboard-open' : ''}}">
   <view class="guzi-header"><page-header title="生成谷子" back search="{{state === 'editing'}}" custom-back bind:back="leavePage">
     <view slot="search" class="diy-title">
       <block wx:if="{{mode === 'prompt'}}">生成谷子 🎊</block>
       <block wx:else><image src="assets/diy/paw-pink.svg" />毛孩子专属DIY</block>
     </view>
   </page-header></view>
-  <view class="guzi-body">
+  <view class="guzi-body {{state === 'generating' ? 'drawing-body' : ''}}">
     <block wx:if="{{state === 'editing'}}">
       <view wx:if="{{mode === 'prompt'}}" class="avatar-hero">
         <image src="assets/result/paw-purple.svg" class="avatar-paw" />
@@ -97,71 +97,78 @@
         </view>
       </view>
     </block>
-    <block wx:elif="{{state === 'generating'}}">
-      <block wx:if="{{results.length}}">
-        <view class="guzi-title">可爱，正在逐张成形</view>
-        <text class="style-help">已完成 {{completedCount}} / {{results.length}} 张</text>
-        <view wx:for="{{results}}" wx:key="id" class="progress-card">
-          <image wx:if="{{item.imagePath}}" src="{{item.imagePath}}" mode="aspectFit" />
-          <view wx:elif="{{item.status === 'generating' || item.status === 'preparing'}}" class="scan-photo progress-scan">
-            <image src="{{photoPath}}" mode="aspectFill" />
-            <view class="scan-shade"></view><view class="scan-light"></view>
-          </view>
-          <view wx:else class="progress-placeholder">{{item.status === 'failed' ? '待重试' : '等待生成'}}</view>
-          <view><text class="style-name">{{item.name}}</text>
-            <text class="progress-status">{{item.status === 'succeeded' ? '已完成' : item.status === 'failed' ? '未完成' : item.status === 'waiting' ? '等待生成' : item.status === 'preparing' ? '正在准备预览…' : '生成中…'}}</text>
-            <text wx:if="{{item.error}}" class="field-error">{{item.error}}</text>
-          </view>
-        </view>
-        <text class="style-help">先完成的作品，可以先查看和保存</text>
-      </block>
-      <view wx:else class="generation-card">
-        <view class="scan-photo">
-          <image src="{{photoPath}}" mode="aspectFill" />
-          <view class="scan-shade"></view><view class="scan-light"></view>
-        </view>
-        <text class="generation-label">{{generationLabel}}</text>
+    <block wx:elif="{{state === 'generating' || state === 'failed'}}">
+      <view class="studio-heading">
+        <view class="studio-title">{{state === 'failed' || (results.length && !batchRunning) ? '这次没能画完' : '毛孩子变身中'}}</view>
+        <text>{{results.length ? '已完成 ' + completedCount + ' / ' + results.length + ' 张作品' : state === 'failed' ? '照片和创作内容已保留' : generationLabel}}</text>
+        <image class="studio-cat" src="assets/diy/peek.svg" aria-hidden="true" />
       </view>
+      <view class="studio-card">
+        <view class="art-stage">
+          <view class="art-frame scan-photo">
+            <image src="{{photoPath}}" mode="aspectFill" />
+            <block wx:if="{{state === 'generating' && (!results.length || batchRunning)}}">
+              <view class="scan-beam"></view>
+            </block>
+          </view>
+          <image class="art-rays" src="assets/diy/rays.svg" aria-hidden="true" />
+          <image class="art-paw" src="assets/result/paw-pink.svg" aria-hidden="true" />
+        </view>
+        <view wx:if="{{results.length}}" class="work-list">
+          <view wx:for="{{results}}" wx:key="id" class="work-row {{item.status}}">
+            <image wx:if="{{item.imagePath || item.image}}" src="{{item.imagePath || item.image}}" mode="aspectFill" />
+            <view wx:else class="empty-art">✦</view>
+            <view class="work-name">{{item.name}}<text wx:if="{{item.error}}" class="field-error">{{item.error}}</text></view>
+            <view class="work-status">
+              <view wx:if="{{item.status === 'generating' || item.status === 'preparing'}}" class="spinning"></view>
+              {{item.status === 'succeeded' ? '✓ 已完成' : item.status === 'failed' ? '待重试' : item.status === 'waiting' ? '等待生成' : item.status === 'preparing' ? '准备预览' : '生成中'}}
+            </view>
+          </view>
+        </view>
+        <view wx:elif="{{state === 'failed'}}" class="studio-error">
+          <view>{{error}}</view>
+          <text>{{passcodeMode ? themeName : prompt}}</text>
+        </view>
+        <view wx:else class="avatar-work"><image src="assets/diy/paw.svg" />{{themeName || '自定义头像'}}<view class="spinning"></view></view>
+      </view>
+      <view wx:if="{{batchRunning && results.length > 1}}" class="studio-hint">每张作品完成后，都可以先查看和保存</view>
     </block>
     <block wx:elif="{{state === 'success'}}">
-      <view class="result-heading">
-        <view class="guzi-title">你的专属谷子，诞生啦！</view>
-        <image class="title-underline" src="assets/result/underline.svg" mode="aspectFit" aria-hidden="true" />
-        <image class="title-celebrate" src="assets/result/celebrate.svg" mode="aspectFit" aria-hidden="true" />
-        <text class="result-subtitle">{{results.length ? completedCount + ' / ' + results.length + ' 张已完成' : '把爱宠变成独一无二的徽章吧～'}}</text>
-        <image class="heading-paw" src="assets/result/paw-purple.svg" mode="aspectFit" aria-hidden="true" />
-      </view>
-      <text wx:if="{{isDemo}}" class="demo-label">示例预览</text>
-      <view class="preview-tabs">
-        <button class="{{preview === 'avatar' ? 'active' : ''}}" data-mode="avatar" bindtap="setPreview" aria-label="头像，{{preview === 'avatar' ? '已选中' : '未选中'}}"><image src="assets/result/user-round.svg" mode="aspectFit" />原图</button>
-        <button class="{{preview === 'badge' ? 'active' : ''}}" data-mode="badge" bindtap="setPreview" aria-label="58mm 徽章，{{preview === 'badge' ? '已选中' : '未选中'}}"><image src="assets/result/award.svg" mode="aspectFit" />58mm 徽章</button>
-      </view>
-      <view class="result-card">
-        <view class="result-artwork {{preview === 'badge' ? 'badge-preview' : 'avatar-preview'}}" bindtap="previewResult" bindtouchstart="onResultTouchStart" bindtouchend="onResultTouchEnd" role="button" aria-label="查看生成图片大图，可长按保存">
-          <image class="result-image {{preview === 'badge' ? 'badge' : ''}}" src="{{resultPath}}" mode="{{preview === 'badge' ? 'aspectFill' : 'aspectFit'}}" />
-          <view wx:if="{{preview === 'badge'}}" class="result-gloss"></view>
-          <image class="badge-celebrate" src="assets/result/badge-spark.svg" mode="aspectFit" aria-hidden="true" />
-          <image class="result-paw" src="assets/result/paw-pink.svg" mode="aspectFit" aria-hidden="true" />
+      <view class="studio-heading">
+        <view class="studio-title">{{hasUnfinished ? '先看看这张吧！' : '专属作品出炉啦！'}}</view>
+        <text wx:if="{{isDemo}}">示例预览</text>
+        <view wx:elif="{{results.length}}" class="result-count">
+          已完成 {{completedCount}} / {{results.length}} 张{{batchRunning ? ' · 其余生成中' : ''}}
+          <button wx:if="{{completedCount > 1}}" bindtap="saveAll" loading="{{batchSaving}}" disabled="{{batchSaving || saving || sharing}}">保存全部</button>
+          <button wx:elif="{{hasUnfinished && !batchRunning}}" bindtap="generateBatch" disabled="{{saving || batchSaving || sharing}}">继续生成</button>
         </view>
-        <view wx:if="{{preview === 'badge'}}" class="dimension"><view></view><text>58 mm</text><view></view></view>
-        <text wx:else class="avatar-dimension">1 : 1 头像</text>
-        <text wx:if="{{results.length}}" class="style-name">{{results[activeResult].name}} · {{activeResult + 1}} / {{results.length}}</text>
-        <text class="style-help">AI 生成 · 徽章效果示意</text>
-        <text class="preview-save-hint">点击查看大图 · 长按可保存</text>
+        <text wx:else>{{resultSaved ? '已保存到相册' : '你的专属头像已生成'}}</text>
+        <image class="studio-cat" src="assets/diy/peek.svg" aria-hidden="true" />
+        <view class="done-seal" aria-hidden="true">✓</view>
+      </view>
+      <view class="studio-card">
+        <view class="preview-tabs">
+          <button class="{{preview === 'avatar' ? 'active' : ''}}" data-mode="avatar" bindtap="setPreview" aria-label="原图，{{preview === 'avatar' ? '已选中' : '未选中'}}"><image src="assets/result/user-round.svg" />原图</button>
+          <button class="{{preview === 'badge' ? 'active' : ''}}" data-mode="badge" bindtap="setPreview" aria-label="58mm 徽章，{{preview === 'badge' ? '已选中' : '未选中'}}"><image src="assets/result/award.svg" />58mm 徽章</button>
+        </view>
+        <view class="art-stage">
+          <view class="art-frame {{preview === 'badge' ? 'badge-frame' : ''}}" bindtap="previewResult" bindtouchstart="onResultTouchStart" bindtouchend="onResultTouchEnd" role="button" aria-label="查看作品大图，可长按保存">
+            <image src="{{resultPath}}" mode="{{preview === 'badge' ? 'aspectFill' : 'aspectFit'}}" />
+            <view wx:if="{{preview === 'badge'}}" class="result-gloss"></view>
+          </view>
+          <image class="art-rays" src="assets/diy/rays.svg" aria-hidden="true" />
+          <image class="art-paw" src="assets/result/paw-pink.svg" aria-hidden="true" />
+        </view>
+        <view wx:if="{{results.length === 1}}" class="current-style">{{results[0].name}}{{resultSaved ? ' · 已保存' : ''}}</view>
+        <view class="studio-hint">{{preview === 'badge' ? 'AI 生成 · 徽章效果示意' : 'AI 生成 · 1:1 原图'}} · 点击查看大图</view>
       </view>
       <view wx:if="{{results.length > 1}}" class="result-thumbnails">
         <button wx:for="{{results}}" wx:key="id" class="result-thumb {{activeResult === index ? 'selected' : ''}}" data-index="{{index}}" bindtap="selectResult" disabled="{{!item.imagePath || saving || batchSaving || sharing}}">
-          <image wx:if="{{item.imagePath || item.image}}" src="{{item.imagePath || item.image}}" mode="aspectFit" /><view wx:else class="result-placeholder">待生成</view><text>{{item.name}}</text>
-          <text class="small-label">{{item.status === 'succeeded' ? (item.saved ? '已保存' : '已完成') : item.status === 'failed' ? '未完成' : item.status === 'waiting' ? '等待生成' : '生成中…'}}</text>
+          <image wx:if="{{item.imagePath || item.image}}" src="{{item.imagePath || item.image}}" mode="aspectFill" /><view wx:else class="empty-art">✦</view>
+          <view>{{item.name}}<text>{{item.status === 'succeeded' ? (item.saved ? '已保存' : '已完成') : item.status === 'failed' ? '待重试' : item.status === 'waiting' ? '等待生成' : '生成中…'}}</text></view>
+          <view wx:if="{{activeResult === index}}" class="thumb-check">✓</view>
         </button>
       </view>
-      <button wx:if="{{results.length}}" class="recreate-link" bindtap="recreate" disabled="{{sharing || batchRunning || batchSaving || saving}}">换风格再创作 ›</button>
-      <view wx:if="{{hasUnfinished && !batchRunning}}" class="batch-error"><text>部分作品未完成，已完成作品会保留。</text><button bindtap="generateBatch" disabled="{{saving || batchSaving}}">继续未完成作品</button></view>
-    </block>
-    <block wx:elif="{{state === 'failed'}}">
-      <view class="guzi-title">这次没能画出来</view>
-      <view class="guzi-card error-card"><text class="card-title">生成失败</text><text>{{error}}</text></view>
-      <view class="guzi-card retained-input"><image src="{{photoPath}}" mode="aspectFill" /><text>{{mode === 'badge' ? badgeName : prompt}}</text></view>
     </block>
   </view>
   <view wx:if="{{!inputFocused}}" class="guzi-footer">
@@ -179,23 +186,18 @@
     </block>
     <block wx:elif="{{state === 'generating'}}">
       <button wx:if="{{completedCount}}" class="primary" bindtap="viewCompleted">查看已完成作品</button>
-      <button wx:if="{{results.length && !batchRunning}}" class="secondary" bindtap="generateBatch">继续未完成作品</button>
-      <button wx:else class="secondary" disabled>正在生成，请稍候</button>
+      <button wx:if="{{results.length && !batchRunning}}" class="primary" bindtap="generateBatch">继续未完成作品</button>
+      <view wx:elif="{{!completedCount}}" class="waiting-note"><image src="assets/diy/paw.svg" />正在创作，请稍候…</view>
       <button wx:if="{{results.length && !batchRunning}}" class="secondary" bindtap="recreate">换风格再创作</button>
     </block>
     <block wx:elif="{{state === 'success'}}">
-      <button wx:if="{{completedCount > 1}}" class="primary" bindtap="saveAll" loading="{{batchSaving}}" disabled="{{batchSaving || saving || sharing}}">保存全部 {{completedCount}} 张</button>
-      <button wx:if="{{!isDemo && (results.length ? results[activeResult].taskId : resultTaskId)}}" class="primary" bindtap="openClaim" disabled="{{saving || sharing || batchSaving}}">用这张图制作实物</button>
+      <button wx:if="{{!isDemo && (results.length ? results[activeResult].taskId : resultTaskId)}}" class="primary" bindtap="openClaim" disabled="{{saving || sharing || batchSaving}}"><text>✦</text>用这张图制作实物<text>→</text></button>
       <view class="result-actions">
         <button class="secondary" loading="{{saving}}" disabled="{{saving || sharing || batchSaving}}" bindtap="saveImage"><image wx:if="{{!saving}}" class="result-action-icon" src="assets/result/download.svg" mode="aspectFit" />{{results.length > 1 ? '保存当前' : '保存作品'}}</button>
         <button class="secondary" loading="{{sharing}}" disabled="{{sharing || saving || batchSaving}}" bindtap="showOff"><image wx:if="{{!sharing}}" class="result-action-icon" src="assets/result/wand-sparkles.svg" mode="aspectFit" />秀一下</button>
+        <button class="secondary" bindtap="recreate" disabled="{{sharing || batchRunning || batchSaving || saving}}"><image class="result-action-icon" src="assets/result/rotate-cw.svg" mode="aspectFit" />再创作</button>
       </view>
-      <button wx:if="{{!results.length}}" class="secondary" bindtap="recreate" disabled="{{sharing || batchRunning || batchSaving || saving}}"><image class="result-action-icon" src="assets/result/rotate-cw.svg" mode="aspectFit" />重新创作</button>
     </block>
     <block wx:else><button class="primary" bindtap="generate">重新尝试</button><button class="secondary" bindtap="recreate">重新创作</button></block>
-  </view>
-  <view wx:if="{{state === 'success'}}" class="result-bottom-art" aria-hidden="true">
-    <image class="result-waves" src="assets/result/cat-waves.svg" mode="scaleToFill" />
-    <image class="result-yarn" src="assets/result/yarn.svg" mode="aspectFit" />
   </view>
 </view>
