@@ -842,9 +842,30 @@ page { height: 100%; overflow: hidden; }
 .guzi-intro-close-disc { display: flex; align-items: center; justify-content: center; width: 56rpx; height: 56rpx; border: 2rpx solid rgba(255,255,255,.7); border-radius: 50%; }
 
 // Approved 402 × 96 banner artwork, including its transparent silhouette.
-.home-page .emoji-banner { display: block; flex-shrink: 0; width: 100%; box-sizing: border-box; margin: 12rpx 0 0; padding: 0; border-radius: 0; background: transparent; line-height: 0; overflow: visible; }
+.home-page .emoji-banner { position: relative; display: block; flex-shrink: 0; width: 100%; box-sizing: border-box; margin: 12rpx 0 0; padding: 0; border-radius: 0; background: transparent; line-height: 0; overflow: visible; }
 .emoji-banner::after { border: 0; }
-.emoji-banner image { display: block; width: 100%; height: auto; }
+@import '../../static/activity/festival.less';
+// The original banner is 1206 × 288. Keep its lettering and paw trail.
+.banner-art { width: 68%; overflow: hidden; }
+.banner-art image { display: block; width: 147.058824%; height: auto; }
+.emoji-banner::before {
+  content: '';
+  position: absolute;
+  top: 22.9%;
+  bottom: 11.1%;
+  right: .5%;
+  left: 64%;
+  border-radius: 0 25rpx 25rpx 0;
+  background: linear-gradient(90deg, transparent, #e5d5fb 11%, #e3d2fa);
+}
+.banner-stickers {
+  position: absolute;
+  left: 80.5%;
+  top: 51%;
+  width: 340rpx;
+  height: 260rpx;
+  transform: translate(-50%, -50%) scale(.52) rotate(4deg);
+}
 
 .topic-navigation { display: flex; align-items: center; gap: 16rpx; margin-top: 16rpx; }
 .topic-scroll { flex: 1; width: 0; min-width: 0; white-space: nowrap; }

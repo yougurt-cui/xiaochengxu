@@ -1,0 +1,64 @@
+<import src="../../static/design/certificate/medal.wxml" />
+<template name="avatar">
+  <p-image wx:if="{{pet.image}}" src="{{pet.image}}" mode="aspectFill" image-class="{{size}}" />
+  <image wx:else class="{{size}}" src="/static/design/cat.svg" mode="aspectFit" />
+</template>
+<view class="certificate">
+  <page-header title="{{image ? '证书预览' : '生成证书'}}" back custom-back bind:back="back" />
+  <view wx:if="{{loading}}" class="empty-state">正在读取档案…</view>
+  <view wx:elif="{{error}}" class="empty-state">{{error}}<button class="link" bindtap="retry">重试</button></view>
+  <view wx:elif="{{!pet}}" class="empty-state">添加宠物档案后即可生成证书<button class="link" bindtap="addPet">添加宠物</button></view>
+  <view wx:else class="content">
+    <block wx:if="{{image}}">
+      <image class="result" src="{{image}}" mode="aspectFit" show-menu-by-longpress binderror="imageFailed" />
+      <button class="link edit" bindtap="edit">修改信息</button>
+      <view wx:if="{{saved}}" class="feedback">已保存到相册</view>
+    </block>
+    <block wx:else>
+      <view class="paper">
+        <view class="frame"><view wx:for="{{[0,1,2,3]}}" wx:key="*this" class="corner corner-{{item}}" /></view>
+        <view class="brand">宠析 · 成长纪念</view>
+        <view class="headline">{{type.headline}}</view>
+        <view class="portrait">
+          <view class="rule">✦</view>
+          <view class="ring"><template is="avatar" data="{{pet, size: 'large-avatar'}}" /></view>
+          <view class="rule">✦</view>
+        </view>
+        <view class="name">{{pet.name}}</view>
+        <view>{{date ? '于 ' + dateLabel : '请选择绝育日期'}}</view>
+        <view>{{type.award_text}}</view>
+        <view class="award"><template is="medal" /></view>
+      </view>
+      <view class="fields">
+        <button data-sheet="type" bindtap="openSheet">证书类型<text class="value accent">{{type.name}}</text><image class="arrow" src="/static/design/certificate/Arrow1.svg" /></button>
+        <button data-sheet="pet" bindtap="openSheet">选择宠物<view class="value"><template is="avatar" data="{{pet, size: 'small-avatar'}}" /><text>{{pet.name}}</text></view><image class="arrow" src="/static/design/certificate/Arrow1.svg" /></button>
+        <button data-sheet="date" bindtap="openSheet">{{type.date_label}}<text class="value">{{dateLabel || '请选择'}}</text><image class="arrow" src="/static/design/certificate/Arrow1.svg" /></button>
+      </view>
+      <button wx:if="{{history}}" class="link" bindtap="viewHistory" disabled="{{busy}}">查看已生成的证书</button>
+    </block>
+    <view class="note">{{type.disclaimer}}</view>
+    <button wx:if="{{image}}" class="action" bindtap="save" loading="{{busy}}" disabled="{{busy}}">保存到相册</button>
+    <button wx:else class="action" bindtap="generate" loading="{{busy}}" disabled="{{busy}}">生成证书</button>
+  </view>
+  <block wx:if="{{sheet}}">
+    <view class="mask" bindtap="closeSheet" />
+    <view class="sheet">
+      <view class="sheet-title"><button bindtap="closeSheet">取消</button>{{sheet === 'pet' ? '选择宠物' : sheet === 'type' ? '选择证书类型' : type.date_label}}</view>
+      <block wx:if="{{sheet === 'date'}}">
+        <picker-view class="wheel" value="{{indices}}" bindchange="changeDate" indicator-style="height:86rpx;background:rgba(110,82,228,.08);border-radius:22rpx;">
+          <picker-view-column><view wx:for="{{years}}" wx:key="*this" class="{{indices[0] === index ? 'accent' : ''}}">{{item}} 年</view></picker-view-column>
+          <picker-view-column><view wx:for="{{months}}" wx:key="*this" class="{{indices[1] === index ? 'accent' : ''}}">{{item}} 月</view></picker-view-column>
+          <picker-view-column><view wx:for="{{days}}" wx:key="*this" class="{{indices[2] === index ? 'accent' : ''}}">{{item}} 日</view></picker-view-column>
+        </picker-view>
+        <button class="action" bindtap="confirmDate">确定</button>
+      </block>
+      <scroll-view wx:else scroll-y class="options">
+        <button wx:for="{{sheet === 'pet' ? pets : types}}" wx:key="id" class="option {{item.id === (sheet === 'pet' ? pet.id : type.id) ? 'selected' : ''}}" data-index="{{index}}" bindtap="choose">
+          <view wx:if="{{sheet === 'type'}}" class="option-medal"><template is="medal" /></view>
+          <template wx:else is="avatar" data="{{pet: item, size: 'option-avatar'}}" />
+          <text class="option-name">{{item.name}}</text><text wx:if="{{item.id === (sheet === 'pet' ? pet.id : type.id)}}" class="accent">已选</text>
+        </button>
+      </scroll-view>
+    </view>
+  </block>
+</view>

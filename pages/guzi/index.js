@@ -84,7 +84,7 @@ Page({
         const available = Array.isArray(result.badge_styles) ? result.badge_styles : [];
         // The API owns availability and naming. Previews are fixed local artwork,
         // never an allowlist: providers can add or replace styles independently.
-        const supported = available.filter((item, index) => item && item.available !== false && typeof item.id === 'string' && item.id &&
+        const supported = available.filter((item, index) => item && item.id !== 'pet-new-year' && item.available !== false && typeof item.id === 'string' && item.id &&
           available.findIndex(other => other && other.id === item.id) === index).map(item => {
           const card = STYLE_CARDS.find(value => value.id === item.id);
           return { id: item.id, name: item.name || (card && card.name) || '预设风格',

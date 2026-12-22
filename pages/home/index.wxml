@@ -1,3 +1,4 @@
+<import src="../../static/activity/festival.wxml" />
 <view class="page tab-page home-page {{headerCollapsed ? 'header-collapsed' : ''}}">
   <view class="home-fixed-header"><page-header search><view slot="search" wx:if="{{showNavSearch || searchFocused || (homeTab === 'goods' ? goodsQuery : query)}}" class="home-nav-search"><p-icon name="search" tone="muted" size="36" /><input placeholder="搜搜感兴趣的内容" value="{{homeTab === 'goods' ? goodsQuery : query}}" bindinput="searchHome" bindfocus="focusHomeSearch" bindblur="blurHomeSearch" confirm-type="search" maxlength="100" /><button wx:if="{{homeTab === 'goods' ? goodsQuery : query}}" bindtap="clearHomeSearch" aria-label="清空搜索"><p-icon name="close" tone="muted" size="28" /></button></view></page-header></view>
   <view class="home-header-spacer" style="height:{{headerHeight}}px"></view><view class="screen-body"><view class="home-hero"><image src="/static/design/home-hero.png" mode="aspectFit" /><text class="home-hero-title">每个日常，
@@ -23,7 +24,10 @@
       <view class="overview-footer"><button class="overview-action overview-record-action" bindtap="openRecord">手动记录</button><button class="overview-device" bindtap="openDevices">{{deviceLoading || deviceError ? '查看设备' : deviceCount ? '我的设备' : '绑定设备'}}</button></view>
     </view>
   </view>
-  <button class="emoji-banner" bindtap="openEmoji" aria-label="毛孩子表情包，立即制作"><image src="/static/activity/emoji-banner.png" mode="widthFix" /></button>
+  <button class="emoji-banner" bindtap="openEmoji" aria-label="毛孩子表情包，立即制作">
+    <view class="banner-art"><image src="/static/activity/emoji-banner.png" mode="widthFix" /></view>
+    <view class="banner-stickers"><template is="festival" /></view>
+  </button>
   <view class="home-discovery {{showNavSearch || headerCollapsed ? 'has-feed-surface' : ''}}">
     <view class="home-main-tabs" role="tablist"><button class="home-main-tab {{homeTab === 'community' ? 'is-active' : ''}}" data-tab="community" bindtap="selectHomeTab" role="tab" aria-selected="{{homeTab === 'community'}}"><text>宠友广场</text><view class="tab-indicator"></view></button><button class="home-main-tab {{homeTab === 'goods' ? 'is-active' : ''}}" data-tab="goods" bindtap="selectHomeTab" role="tab" aria-selected="{{homeTab === 'goods'}}"><text>逛逛好物</text><view class="tab-indicator"></view></button></view>
     <block wx:if="{{homeTab === 'community'}}">

@@ -1,0 +1,301 @@
+@import '../../styles/tokens.less';
+@import '../../static/design/certificate/medal.less';
+page {
+  background: #f8f6fc;
+}
+.certificate {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: #39304b;
+  font-size: 28rpx;
+  button {
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: 1.5;
+  }
+  button::after {
+    border: 0;
+  }
+  .action {
+    background: #7055df;
+    color: white;
+    width: 100%;
+    border-radius: 33rpx;
+    font-size: 32rpx;
+    font-weight: 600;
+    line-height: 100rpx;
+  }
+  .link,
+  .accent {
+    color: #7054ef;
+  }
+  .link {
+    line-height: 80rpx;
+  }
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  padding: 36rpx 37rpx calc(12rpx + env(safe-area-inset-bottom));
+}
+.paper,
+.result {
+  box-shadow: 0 12rpx 36rpx rgba(97, 59, 22, 0.12);
+  border-radius: 18rpx;
+}
+.paper {
+  position: relative;
+  width: 560rpx;
+  height: 683rpx;
+  background: #fffaec;
+  text-align: center;
+  padding-top: 54rpx;
+  box-sizing: border-box;
+  color: #73402a;
+  font-size: 24rpx;
+  line-height: 43rpx;
+}
+.frame {
+  position: absolute;
+  inset: 18rpx;
+  border: 3rpx solid #cb8633;
+  border-radius: 8rpx;
+}
+.frame::after {
+  content: '';
+  position: absolute;
+  inset: 6rpx;
+  border: 1rpx solid #eaba7a;
+}
+.corner {
+  position: absolute;
+  width: 13rpx;
+  height: 13rpx;
+  background: #b58140;
+  transform: rotate(45deg);
+}
+.corner-0 {
+  left: 0;
+  top: 0;
+}
+.corner-1 {
+  right: 0;
+  top: 0;
+}
+.corner-2 {
+  left: 0;
+  bottom: 0;
+}
+.corner-3 {
+  right: 0;
+  bottom: 0;
+}
+.brand {
+  color: #a35b24;
+  font-size: 19rpx;
+  letter-spacing: 4rpx;
+  line-height: 36rpx;
+}
+.headline,
+.name {
+  font-family: 'Songti SC', STSong, serif;
+  font-weight: 700;
+}
+.headline {
+  font-size: 56rpx;
+  line-height: 90rpx;
+}
+.portrait,
+.rule,
+.award,
+.value,
+.fields button,
+.option {
+  display: flex;
+  align-items: center;
+}
+.portrait {
+  margin: 9rpx 0;
+  justify-content: center;
+  gap: 18rpx;
+}
+.rule {
+  color: #ba813f;
+  font-size: 28rpx;
+}
+.rule::before,
+.rule::after,
+.award::before,
+.award::after {
+  content: '';
+  height: 1rpx;
+  background: #df9e50;
+  width: 42rpx;
+}
+.ring {
+  padding: 5rpx;
+  border-radius: 50%;
+  border: 3rpx solid #e39846;
+  background: white;
+}
+.large-avatar,
+.small-avatar,
+.option-avatar {
+  display: block;
+  border-radius: 50%;
+}
+.large-avatar {
+  width: 140rpx;
+  height: 140rpx;
+}
+.small-avatar {
+  width: 60rpx;
+  height: 60rpx;
+}
+.option-avatar {
+  width: 74rpx;
+  height: 74rpx;
+}
+.name,
+.value text,
+.option-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.name {
+  font-size: 40rpx;
+  margin: 0 45rpx;
+  line-height: 74rpx;
+}
+.award {
+  width: 94rpx;
+  height: 105rpx;
+  margin: 12rpx auto 0;
+  position: relative;
+}
+.award::before,
+.award::after {
+  position: absolute;
+  width: 88rpx;
+  right: 124%;
+}
+.award::after {
+  left: 124%;
+}
+.fields {
+  width: 100%;
+  margin-top: 48rpx;
+  background: white;
+  border-radius: 37rpx;
+  padding: 0 34rpx;
+  box-sizing: border-box;
+}
+.fields button {
+  height: 132rpx;
+  width: 100%;
+  gap: 16rpx;
+  border-radius: 0;
+}
+.fields button + button {
+  border-top: 1rpx solid @colors-line;
+}
+.value {
+  margin-left: auto;
+  gap: 16rpx;
+  max-width: 65%;
+}
+.arrow {
+  width: 30rpx;
+  height: 30rpx;
+}
+.note {
+  color: #878097;
+  font-size: 22rpx;
+  margin-top: auto;
+  padding: 36rpx 0 60rpx;
+}
+.result {
+  width: 676rpx;
+  height: 845rpx;
+  margin: 76rpx 0 48rpx;
+}
+.feedback {
+  position: fixed;
+  top: 40%;
+  background: rgba(54, 46, 68, 0.94);
+  padding: 28rpx 64rpx;
+  color: white;
+  border-radius: 28rpx;
+}
+.mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(42, 34, 60, 0.36);
+  z-index: 5;
+}
+.sheet {
+  position: fixed;
+  z-index: 6;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 0 37rpx calc(30rpx + env(safe-area-inset-bottom));
+  background: white;
+  border-radius: 48rpx 48rpx 0 0;
+}
+.sheet-title {
+  position: relative;
+  text-align: center;
+  line-height: 140rpx;
+  font-size: 34rpx;
+  font-weight: 600;
+}
+.sheet-title button {
+  position: absolute;
+  left: 0;
+  line-height: 140rpx;
+  font-size: 28rpx;
+  color: #867c98;
+  font-weight: 400;
+}
+.options {
+  max-height: 55vh;
+  padding-bottom: 48rpx;
+}
+.sheet .option {
+  gap: 26rpx;
+  padding: 0 30rpx;
+  height: 116rpx;
+  width: 100%;
+  margin-bottom: 18rpx;
+  border-radius: 30rpx;
+  background: #f8f7fa;
+  border: 2rpx solid transparent;
+}
+.sheet .selected {
+  background: #f4f0ff;
+  border-color: #7054ef;
+}
+.option-name {
+  text-align: left;
+  flex: 1;
+}
+.option-medal {
+  width: 68rpx;
+  height: 76rpx;
+}
+.wheel {
+  height: 258rpx;
+  line-height: 86rpx;
+  text-align: center;
+  font-size: 34rpx;
+  color: #aaa4bb;
+  margin: 14rpx 0 60rpx;
+}

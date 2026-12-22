@@ -13,11 +13,6 @@ page { background: #f8f5fc; }
 .photo-actions { display: flex; justify-content: center; gap: 50rpx; }
 .emoji-page .photo-actions button, .emoji-page .text-action { display: flex; align-items: center; justify-content: center; min-height: @layout-touch; padding: 8rpx 20rpx; background: transparent; color: #7460d9; font-size: 27rpx; }
 .emoji-section-title { font-size: 30rpx; font-weight: 600; margin: 30rpx 0 22rpx; }
-.emoji-styles { display: flex; gap: 22rpx; flex-wrap: wrap; }
-.emoji-page .emoji-style { display: flex; align-items: center; gap: 12rpx; padding: 6rpx 16rpx 6rpx 6rpx; background: @colors-surface; border: 2rpx solid transparent; border-radius: 18rpx; font-size: 25rpx; }
-.emoji-style.selected { border-color: #7460d9; }
-.emoji-style image { width: 64rpx; height: 64rpx; border-radius: 12rpx; }
-.style-check { color: #6044b8; }
 .emoji-footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 24rpx 45rpx calc(26rpx + env(safe-area-inset-bottom)); background: @colors-surface; z-index: 10; }
 .emoji-page .primary { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 98rpx; padding: 24rpx; line-height: 1.5; width: 100%; border-radius: 34rpx; background: #7460d9; color: #fff; font-size: 30rpx; font-weight: 600; }
 .emoji-page .primary[disabled] { background: #c9bff0; color: #fff; }
@@ -54,15 +49,8 @@ page { background: #f8f5fc; }
 .grid-heading { display: flex; align-items: center; gap: 24rpx; margin-bottom: 24rpx; }
 .grid-heading .emoji-title { margin: 0; font-size: 37rpx; }
 .emoji-page .emoji-upload { min-height: 202rpx; border: 0; border-radius: 30rpx; background: @colors-primarySoft; gap: 12rpx; }
-.emoji-styles { margin-top: 24rpx; }
-.emoji-page .emoji-style { min-height: @layout-touch; width: 100%; text-align: left; color: #302846; }
-.emoji-editing .emoji-style.selected { border-color: transparent; }
-.style-copy { flex: 1; display: flex; flex-direction: column; gap: 8rpx; }
-.style-check { font-size: 22rpx; font-weight: 400; }
 .grid-card--ready { padding: 0; background: transparent; }
 .grid-card--ready .grid-heading .emoji-title { font-size: 45rpx; }
-.grid-card--ready .emoji-style { padding: 22rpx; border-radius: 30rpx; }
-.grid-card--ready .emoji-style image { width: 98rpx; height: 98rpx; }
 .emoji-photo-card { padding: 30rpx 24rpx 16rpx; }
 .emoji-photo { width: 410rpx; height: 410rpx; }
 .emoji-page .primary { border-radius: 24rpx; }
@@ -83,9 +71,54 @@ page { background: #f8f5fc; }
 .grid-card { padding: 24rpx; box-shadow: 0 12rpx 36rpx rgba(105,75,178,.05); }
 .emoji-page .emoji-upload { min-height: 184rpx; gap: 8rpx; }
 .upload-icon { width: 48rpx; height: 48rpx; }
-.emoji-editing .emoji-styles { margin-top: 16rpx; border-top: 1rpx solid #eeeaf5; padding-top: 12rpx; }
-.emoji-page .emoji-style { min-height: 68rpx; }
-.style-check { font-size: 24rpx; }
+.emoji-styles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16rpx;
+  margin-top: 20rpx;
+}
+.emoji-page .emoji-style {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  gap: 8rpx;
+  padding: 10rpx 12rpx 10rpx 10rpx;
+  border: 2rpx solid #eeeaf5;
+  border-radius: 24rpx;
+  background: #f9f8fc;
+  color: #302846;
+  text-align: left;
+  &:only-child { grid-column: 1 / -1; }
+  &.selected { border-color: #8062eb; background: #f2eeff; color: #6044c6; }
+}
+.style-thumb {
+  width: 76rpx;
+  height: 76rpx;
+  flex: none;
+  overflow: hidden;
+  border-radius: 16rpx;
+  background: white;
+  image { display: block; width: 100%; height: 100%; }
+  // Show the first sticker in the New Year grid.
+  .festival-tile { width: 300%; height: 300%; }
+}
+.style-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6rpx; }
+.style-name, .style-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.style-name { font-size: 23rpx; font-weight: 600; line-height: 1.4; }
+.style-desc { font-size: 20rpx; color: #837991; }
+.style-check {
+  flex: none;
+  width: 30rpx;
+  height: 30rpx;
+  box-sizing: border-box;
+  border: 2rpx solid #d8d2e6;
+  border-radius: 50%;
+  background: #fff;
+  image { display: block; width: 100%; height: 100%; }
+}
+.selected .style-check { border-color: #7653e7; background: #7653e7; }
 .play-heading { gap: 12rpx; margin: 26rpx 0 20rpx; }
 .play-heading image { width: 40rpx; height: 40rpx; }
 .play-heading .emoji-section-title { font-size: 36rpx; }
@@ -99,6 +132,7 @@ page { background: #f8f5fc; }
 .emoji-page .mode-cta { display: flex; align-items: center; justify-content: center; min-height: 62rpx; padding: 8rpx 26rpx; border-radius: 999rpx; background: linear-gradient(120deg,#9970fa,#7143eb); color: #fff; font-size: 26rpx; }
 .emoji-page .mode-card--pair .mode-cta { background: linear-gradient(120deg,#ffd34a,#ffb30d); }
 .grid-demo { flex: 1; min-width: 0; height: 260rpx; border-radius: 24rpx; }
+@import '../../static/activity/festival.less';
 .play-links { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10rpx; }
 .emoji-page .play-links button { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; width: 100%; min-height: 126rpx; padding: 6rpx; border-radius: 24rpx; }
 .play-links image { width: 96rpx; height: 80rpx; }

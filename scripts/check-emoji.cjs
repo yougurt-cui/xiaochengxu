@@ -73,13 +73,28 @@ async function run() {
   });
   vm.runInNewContext(read('pages/guzi/emoji.js'), { playMenu, wx, Page: p => { definition = p; },
     accountKey: key => `${key}:${account}`, requireSession: () => true, shareCard() {}, MAX_PHOTO_BYTES: 1e7,
-    api: async () => ({ badge_styles: [{ id: 'felt', name: '毛毡' }, { id: 'pet-attitude', name: '毛孩子有脾气' }] }),
+    api: async () => ({ badge_styles: [{ id: 'felt', name: '毛毡' }, { id: 'pet-new-year', name: '宠物拜年表情包' }, { id: 'pet-attitude', name: '毛孩子有脾气' }] }),
     createGeneration: args => { calls++; assert.equal(args.output, 'emoji'); assert.equal(args.withCaption, false); return { promise: new Promise(r => { resolveTask = r; }), cancel() {} }; },
   });
   const page = { ...definition, data: structuredClone(definition.data), _alive: true, _account: 'pet-emoji:alice', setData(patch) { Object.assign(this.data, patch); } };
-  await page.loadStyles(); assert.equal(page.data.styles.length, 1);
+  await page.loadStyles(); assert.equal(page.data.styles.length, 2);
+  assert.equal(page.data.styleId, 'pet-attitude');
+  page.selectStyle({ currentTarget: { dataset: { id: 'pet-new-year' } } });
+  await page.loadStyles();
+  assert.equal(page.data.styleId, 'pet-new-year');
   page.selectCaption({ currentTarget: { dataset: { caption: 'none' } } });
   page.restore(); assert.equal(page.data.withCaption, false, 'caption choice restores before photo upload');
+  const pickers = [];
+  wx.chooseMedia = options => pickers.push(options);
+  await page.generate();
+  await page.generate();
+  page.choosePhoto();
+  assert.equal(pickers.length, 1, 'both controls share the active photo picker');
+  pickers[0].fail({ errMsg: 'chooseMedia:fail cancel' });
+  assert.equal(page.data.choosing, false);
+  page.choosePhoto();
+  assert.equal(pickers.length, 2, 'cancel allows another selection');
+  pickers[1].fail({ errMsg: 'chooseMedia:fail cancel' });
   page.data.photoPath = 'crop.jpg';
   const pending = page.generate(); await page.generate(); assert.equal(calls, 1);
   resolveTask(result); await pending; assert.equal(page.data.state, 'success');
@@ -196,6 +211,14 @@ async function run() {
   navigation.complete();
   assert.equal(transferred, null, 'without a photo the entry must not submit generation');
   storage.delete('emoji-generation:pet-attitude:another-owner');
+  for (const withCaption of [true, false]) {
+    const festival = context.createGeneration({ photoPath: 'same.jpg', prompt: '', style: 'pet-new-year', output: 'emoji', withCaption });
+    const form = uploads.at(-1).formData;
+    assert.deepEqual(Object.keys(form).sort(), ['request_id', 'style', 'with_caption']);
+    assert.equal(form.style, 'pet-new-year');
+    assert.equal(form.with_caption, String(withCaption));
+    festival.cancel(); await assert.rejects(festival.promise, e => e.cancelled);
+  }
   const withoutText = () => context.createGeneration({ photoPath: 'same.jpg', prompt: '', style: 'pet-attitude', output: 'emoji', withCaption: false });
   const plain = withoutText();
   assert.equal(uploads.at(-1).formData.with_caption, 'false');

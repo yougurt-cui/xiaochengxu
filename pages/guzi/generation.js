@@ -15,7 +15,7 @@ export function normalizePrompt(value) {
 // Cancel stops local upload/polling only. An accepted server task may still finish;
 // keep its identity so retries resume it instead of charging for a second image.
 export function createGeneration({ photoPath, prompt, passcode = '', style = '', output = 'image', play = '', pairScene = '', withCaption = true, onStage = () => {} }) {
-  const captionMode = output === 'emoji' && style === 'pet-attitude' && !play;
+  const captionMode = output === 'emoji' && ['pet-attitude', 'pet-new-year'].includes(style) && !play;
   const captionEnabled = withCaption !== false;
   const token = wx.getStorageSync('miniprogram_token') || '';
   const storageName = passcode ? 'guzi-generation:passcode' : output === 'emoji' ? `emoji-generation:${style}` : style ? `guzi-generation:${style}` : 'guzi-generation';

@@ -88,6 +88,9 @@ Page({
   openSupplies(e) {
     wx.navigateTo({ url: `/pages/pet-space/supplies?kind=${e.currentTarget.dataset.kind}` });
   },
+  openCertificate() {
+    if (requireSession()) wx.navigateTo({ url: '/pages/pet-space/certificate' });
+  },
   openReminders() {
     wx.navigateTo({ url: '/pages/pet-space/reminders' });
   },

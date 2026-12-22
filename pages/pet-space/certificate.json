@@ -1,0 +1,5 @@
+{
+  "navigationStyle": "custom",
+  "backgroundColor": "#f8f6fc",
+  "usingComponents": { "p-image": "/components/p-image" }
+}

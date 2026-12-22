@@ -29,6 +29,13 @@
 
       </button>
     </view>
+    <import src="../../static/design/certificate/medal.wxml" />
+    <view class="section-heading parent-heading"><text>小工具</text></view>
+    <button class="menu-row certificate-entry" bindtap="openCertificate">
+      <view class="tool-medal"><template is="medal" /></view>
+      <view class="row-copy">生成证书</view>
+      <view class="profile-end">绝育证书<image class="menu-arrow" src="/static/design/certificate/Arrow1.svg" /></view>
+    </button>
     <view class="section-heading parent-heading">
       <text>爸爸妈妈的资料</text>
 

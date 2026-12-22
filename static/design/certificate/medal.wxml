@@ -1,0 +1,7 @@
+<template name="medal">
+  <view class="medal">
+    <image class="tails" src="/static/design/certificate/RibbonTails.svg" />
+    <image class="seal" src="/static/design/certificate/GoldenSeal.svg" />
+    <image class="paw" src="/static/design/certificate/AmberPaw.svg" />
+  </view>
+</template>

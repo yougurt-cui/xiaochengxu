@@ -4,7 +4,7 @@ import { api, requireSession } from '../../api/miniprogram';
 import { accountKey } from '../../utils/pet-store';
 import { shareCard } from '../../utils/share';
 
-// Only this server preset produces emoji_items. Badge presets are not emoji styles.
+const NEW_YEAR = 'pet-new-year';
 const STYLE_ID = 'pet-attitude';
 Page({
   data: {
@@ -20,11 +20,11 @@ Page({
     const account = accountKey('pet-emoji');
     if (this._account !== account) {
       const draft = this._account === 'pet-emoji:guest' && this.data.state === 'editing' && !this.data.results.length
-        ? { photoPath: this.data.photoPath, originalPath: this.data.originalPath, withCaption: this.data.withCaption } : null;
+        ? { photoPath: this.data.photoPath, originalPath: this.data.originalPath, styleId: this.data.styleId, withCaption: this.data.withCaption } : null;
       if (this._task) this._task.cancel();
       this._task = null;
       this._account = account;
-      this.setData({ state: 'editing', photoPath: '', originalPath: '', withCaption: true, results: [], savedCount: 0, activeIndex: -1, error: '', saving: false });
+      this.setData({ state: 'editing', photoPath: '', originalPath: '', styleId: (this.data.styles.find(item => item.id === STYLE_ID) || this.data.styles[0] || {}).id || '', withCaption: true, results: [], savedCount: 0, activeIndex: -1, error: '', saving: false });
       this.restore();
       if (draft && draft.photoPath) { this.setData(draft); this.persist(); }
     }
@@ -47,7 +47,7 @@ Page({
     try {
       const saved = wx.getStorageSync(this._account);
       if (!saved) return;
-      if (!saved.photoPath) { this.setData({ withCaption: saved.withCaption !== false }); return; }
+      if (!saved.photoPath) { this.setData({ styleId: saved.styleId || STYLE_ID, withCaption: saved.withCaption !== false }); return; }
       const results = Array.isArray(saved.results) && saved.results.length === 9 && saved.results.every(item => item && item.pngUrl) ? saved.results : [];
       const state = saved.state === 'success' && results.length === 9 ? 'success' : ['generating', 'failed'].includes(saved.state) ? 'failed' : 'editing';
       this.setData({ photoPath: saved.photoPath, originalPath: saved.originalPath || saved.photoPath, styleId: saved.styleId || STYLE_ID, withCaption: saved.withCaption !== false,
@@ -62,9 +62,12 @@ Page({
       const response = await api('/image-generations/prompts');
       if (!this._alive) return;
       const styles = (Array.isArray(response.badge_styles) ? response.badge_styles : [])
-        .filter(item => item && item.id === STYLE_ID && item.available !== false)
-        .map(item => ({ id: item.id, name: item.name || '毛孩子有脾气', image: 'assets/styles/pet-attitude.jpg' }));
-      this.setData({ styles, styleId: this.data.state === 'editing' ? (styles.length ? STYLE_ID : '') : this.data.styleId,
+        .filter(item => item && [STYLE_ID, NEW_YEAR].includes(item.id) && item.available !== false)
+        .map(item => item.id === NEW_YEAR
+          ? { id: item.id, name: item.name || '宠物拜年表情包', image: 'assets/emoji-new-year-demo.jpg' }
+          : { id: item.id, name: item.name || '毛孩子有脾气', image: 'assets/styles/pet-attitude.jpg' });
+      const selected = styles.find(item => item.id === this.data.styleId) || styles.find(item => item.id === STYLE_ID) || styles[0];
+      this.setData({ styles, styleId: this.data.state === 'editing' ? (selected ? selected.id : '') : this.data.styleId,
         stylesError: styles.length ? '' : '表情包风格暂未开放' });
     } catch (error) { if (this._alive) this.setData({ stylesError: error.message || '风格加载失败，请重试' }); }
     finally { if (this._alive) this.setData({ stylesLoading: false }); }
