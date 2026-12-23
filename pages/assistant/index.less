@@ -45,31 +45,6 @@ button::after {
   align-items: center;
   gap: 14rpx;
 }
-.composer {
-  margin: 18rpx 0 0 72rpx;
-  height: 70rpx;
-  padding: 0 5rpx 0 @space-roomy;
-  display: flex;
-  align-items: center;
-  border: 2rpx solid @colors-muted;
-  border-radius: 38rpx;
-  background: @colors-surface;
-}
-.send {
-  width: 58rpx;
-  height: 58rpx;
-  margin: 0;
-  padding: 0;
-  border-radius: 50%;
-  background: @colors-primary;
-  color: @colors-surface;
-  font-size: @type-small;
-  line-height: 58rpx;
-}
-.send.disabled {
-  background: @colors-muted;
-}
-
 .ready-block {
   padding: 28rpx 0 @space-roomy;
   display: flex;
@@ -589,39 +564,6 @@ button::after {
   font-weight: @weight-semibold;
   flex-shrink: 0;
 }
-.composer-images {
-  display: flex;
-  flex-wrap: wrap;
-  gap: @space-sm;
-  margin-bottom: @space-sm;
-}
-.composer-image {
-  position: relative;
-  width: 120rpx;
-  height: 120rpx;
-  border-radius: 16rpx;
-  overflow: hidden;
-  background: @colors-surfaceMuted;
-}
-.composer-image image {
-  width: 100%;
-  height: 100%;
-}
-.composer-image-remove {
-  position: absolute;
-  top: 6rpx;
-  right: 6rpx;
-  margin: 0;
-  padding: 0;
-  width: 36rpx;
-  min-width: 36rpx;
-  height: 36rpx;
-  border-radius: 50%;
-  background: fade(@colors-text, 55%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .message-images {
   display: flex;
   flex-wrap: wrap;
@@ -697,61 +639,6 @@ button::after {
     transform: translateY(-4rpx);
   }
 }
-.chat-input-dock {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(@layout-tabHeight + env(safe-area-inset-bottom));
-  z-index: 15;
-  padding: @space-roomy @layout-gutter @layout-footerBottomGap;
-  background: @colors-page;
-}
-.chat-input-box {
-  background: @colors-surface;
-  border-radius: @radius-medium;
-  padding: @space-roomy @space-md;
-  box-shadow: 0 8rpx 32rpx fade(@colors-text, 5%);
-}
-.chat-textarea {
-  width: 100%;
-  height: 70rpx;
-  font-size: @type-body;
-  line-height: 1.6;
-}
-.input-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: @colors-muted;
-  font-size: @type-caption;
-}
-.input-actions button.send-button {
-  margin: 0;
-  padding: 0;
-  width: @control-iconSize;
-  min-width: @control-iconSize;
-  height: @control-iconSize;
-  box-sizing: border-box;
-  flex-shrink: 0;
-  line-height: 1;
-  border-radius: 50%;
-  background: @colors-primary;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.send-button[disabled] {
-  opacity: 1;
-  background: @colors-primary;
-  color: @colors-inverse;
-}
-.chat-disclaimer {
-  padding: @layout-footerTopGap 0 0;
-  line-height: @layout-footerLineHeight;
-  text-align: center;
-  font-size: @type-micro;
-  color: @colors-muted;
-}
 .confirm-card,
 .saved-card {
   background: @colors-surface;
@@ -785,25 +672,6 @@ button::after {
   min-height: @layout-touch;
 }
 
-.chat-input-box {
-  box-shadow:
-    0 0 0 2rpx fade(@colors-primary, 12%),
-    0 8rpx 24rpx fade(@colors-primary, 5%);
-}
-.input-actions {
-  margin-top: @space-compact;
-  min-height: 56rpx;
-  gap: @space-sm;
-}
-.input-actions button.send-button {
-  position: relative;
-  overflow: visible;
-}
-.send-button::before {
-  content: '';
-  position: absolute;
-  inset: -12rpx;
-}
 .option-image {
   flex-shrink: 0;
   margin: 0;
@@ -837,10 +705,6 @@ button::after {
 .thread-message {
   font-size: @type-small;
   font-weight: @weight-regular;
-}
-
-.chat-input-box {
-  position: relative;
 }
 
 .chat-options {
@@ -916,40 +780,6 @@ button::after {
   margin: 0;
   background: transparent;
 }
-.pet-picker-mark,
-.composer-pet-fallback {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: @colors-accent;
-  border-radius: 50%;
-  width: 48rpx;
-  height: 48rpx;
-}
-.composer-pet {
-  display: flex;
-  align-items: center;
-  gap: @space-compact;
-  width: fit-content;
-  max-width: 100%;
-  padding: 10rpx @space-sm 10rpx 10rpx;
-  margin: 0 0 @space-sm;
-  background: @colors-primarySoft;
-  border-radius: 20rpx;
-  font-size: @type-small;
-  line-height: 1.4;
-}
-.composer-pet > text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.composer-pet-photo {
-  width: 48rpx;
-  height: 48rpx;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
 .chat-pet-options {
   margin-top: @space-md;
 }
@@ -992,10 +822,6 @@ button::after {
 .chat-pet-copy .caption {
   margin-top: @space-xxs;
   font-weight: @weight-regular;
-}
-
-.has-composer-pet .content {
-  padding-bottom: calc(470rpx + env(safe-area-inset-bottom));
 }
 
 // A bounded flex column keeps scrolling inside the transcript, including with the keyboard open.
@@ -1061,24 +887,8 @@ page {
   padding: 0;
   background: transparent;
 }
-.chat-layout .chat-input-dock {
-  position: relative;
-  flex-shrink: 0;
-  left: auto;
-  right: auto;
-  bottom: auto;
-  width: 100%;
-  box-sizing: border-box;
-  padding-top: @space-sm;
-}
 .chat-layout .thread-message.assistant.risk-message .message-body {
   background: fade(@colors-danger, 8%);
-}
-
-// Transcript and composer share the same outer edges and corner token.
-.chat-layout .chat-message-scroll,
-.chat-layout .chat-input-box {
-  border-radius: @radius-medium;
 }
 
 .guardian-candidates { margin-top: @space-md; }
@@ -1203,3 +1013,4 @@ page {
 .share-preview-hint { display: block; color: @colors-secondary; font-size: 12px; line-height: 20px; text-align: center; }
 .share-preview-save { display: flex; align-items: center; justify-content: center; height: 52px; width: 100%; margin: 0; padding: 0 12px; box-sizing: border-box; border-radius: 16px; background: @colors-primary; color: @colors-inverse; font-size: 16px; font-weight: 500; line-height: 26px; }
 .share-preview-save[disabled] { background: @colors-primary; color: @colors-inverse; opacity: .65; }
+@import "./composer.less";

@@ -295,6 +295,8 @@ Page({
       } catch (e) {
         wx.showModal({ title: '档案已保存', content: '生日提醒未能保存，请在我的提醒中手动添加。', showCancel: false });
       }
+      if (this._disposed) return;
+      this.getOpenerEventChannel?.()?.emit('petSaved', saved.id);
       wx.showToast({ title: '档案已保存' });
       wx.navigateBack();
     } catch (e) {

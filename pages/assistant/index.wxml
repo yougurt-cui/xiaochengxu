@@ -197,7 +197,44 @@
     <text class="ingredient-format-hint">支持 1~3 张 JPG、PNG、WEBP，单张不超过 10MB</text>
     <button class="ingredient-found-button" bindtap="onIngredientFound">选择或拍照</button>
   </view>
-<view wx:if="{{!showSharePreview && !showDailyRecord && !showFoodSheet && !showSymptomSheet && !showIngredientSheet && !showExitModal && !showChatPetPicker}}" class="chat-input-dock"><view class="chat-input-box"><button wx:if="{{composerPet}}" class="composer-pet" bindtap="openChatPetPicker" disabled="{{sending}}" aria-label="切换咨询宠物"><p-image wx:if="{{composerPet.image}}" image-class="composer-pet-photo" src="{{composerPet.image}}" /><view wx:else class="composer-pet-fallback"><p-icon name="{{composerPet.type === '狗狗' ? 'dog' : 'cat'}}" tone="accentText" size="32" /></view><text>{{composerPet.name}}</text><p-icon name="arrow" tone="muted" size="22" /></button><view wx:if="{{composerImages.length}}" class="composer-images"><view wx:for="{{composerImages}}" wx:key="*this" class="composer-image" data-current="{{item}}" bindtap="previewComposerImage"><image src="{{item}}" mode="aspectFill" /><button class="composer-image-remove" data-index="{{index}}" catchtap="removeComposerImage" aria-label="移除图片"><p-icon name="close" tone="inverse" size="20" /></button></view></view><view class="composer-row"><textarea class="chat-textarea" focus="{{composerFocused}}" bindfocus="focusChatInput" bindblur="blurComposer" value="{{inputMessage}}" placeholder="{{chatMessages.length ? '继续提问…' : '输入你想问的问题…'}}" auto-height placeholder-class="composer-placeholder" maxlength="4000" fixed adjust-position="{{false}}" cursor-spacing="20" show-confirm-bar="{{false}}" confirm-type="send" bindinput="onMessageInput" bindconfirm="sendMessage" bindkeyboardheightchange="onKeyboardChange" /><view class="input-actions"><button class="composer-voice" bindtap="onIngredientFound" disabled="{{sending}}" aria-label="添加照片"><p-icon name="image" tone="muted" size="36" /></button><button class="composer-voice" bindtap="useKeyboardVoice" aria-label="使用系统键盘语音输入"><image src="/static/assistant/welcome/voice.svg" mode="aspectFit" /></button><button wx:if="{{sending}}" class="send-button" bindtap="stopSending" aria-label="停止生成"><view class="stop-generating-icon" /></button><button wx:else class="send-button" disabled="{{!(inputMessage || composerImages.length)}}" bindtap="sendMessage" aria-label="发送"><image class="send-arrow" src="/static/assistant/welcome/send.svg" mode="aspectFit" /></button></view></view><button wx:if="{{!composerPet && (chatMessages.length || keyboardHeight || inputMessage || composerImages.length)}}" class="composer-pet-select" bindtap="openChatPetPicker" disabled="{{sending || petsLoading}}"><p-icon name="{{boundPet.type === '狗狗' ? 'dog' : 'cat'}}" size="26" /><text>{{boundPet.name || '选择咨询宠物'}}</text><p-icon name="arrow" tone="muted" size="20" /></button></view><view class="chat-disclaimer">AI 内容仅供参考，不能替代兽医诊断</view></view>
+  <view wx:if="{{!showSharePreview && !showDailyRecord && !showFoodSheet && !showSymptomSheet && !showIngredientSheet && !showExitModal && !showChatPetPicker}}" class="chat-input-dock">
+    <view class="chat-input-box">
+      <view wx:if="{{composerImages.length}}" class="composer-images">
+        <view wx:for="{{composerImages}}" wx:key="*this" class="composer-image">
+          <image src="{{item}}" mode="aspectFill" data-current="{{item}}" bindtap="previewComposerImage" aria-label="预览图片" />
+          <button class="composer-image-remove" data-index="{{index}}" catchtap="removeComposerImage" aria-label="移除图片">
+            <image src="/static/assistant/welcome/composer-close.svg" mode="aspectFit" />
+          </button>
+        </view>
+      </view>
+      <textarea class="chat-textarea" focus="{{composerFocused}}" bindfocus="focusChatInput" bindblur="blurComposer"
+        value="{{inputMessage}}" placeholder="{{chatMessages.length ? '继续提问…' : '输入你想问的问题…'}}"
+        auto-height placeholder-class="composer-placeholder" maxlength="4000" fixed adjust-position="{{false}}"
+        cursor-spacing="20" show-confirm-bar="{{false}}" confirm-type="send" bindinput="onMessageInput"
+        bindconfirm="sendMessage" bindkeyboardheightchange="onKeyboardChange" />
+      <view class="composer-toolbar">
+        <button class="composer-pet-select" bindtap="openChatPetPicker" disabled="{{sending || petsLoading}}"
+          aria-label="{{composerPet.name || boundPet.name ? '切换咨询宠物，当前为' + (composerPet.name || boundPet.name) : '选择咨询宠物'}}">
+          <image class="composer-pet-icon" src="{{(composerPet.type || boundPet.type) === '狗狗' ? '/static/theme/dog-primary.svg' : '/static/assistant/welcome/composer-cat.svg'}}" mode="aspectFit" aria-hidden="true" />
+        </button>
+        <view class="input-actions">
+          <button bindtap="onIngredientFound" disabled="{{sending}}" aria-label="添加照片">
+            <image src="/static/assistant/welcome/composer-image.svg" mode="aspectFit" />
+          </button>
+          <button bindtap="useKeyboardVoice" aria-label="使用系统键盘语音输入">
+            <image src="/static/assistant/welcome/voice.svg" mode="aspectFit" />
+          </button>
+          <button wx:if="{{sending}}" class="send-button" hover-class="none" bindtap="stopSending" aria-label="停止生成">
+            <view class="send-disc"><view class="stop-generating-icon" /></view>
+          </button>
+          <button wx:else class="send-button" hover-class="none" disabled="{{!(inputMessage || composerImages.length)}}" bindtap="sendMessage" aria-label="发送">
+            <view class="send-disc"><image class="send-arrow" src="/static/assistant/welcome/send.svg" mode="aspectFit" /></view>
+          </button>
+        </view>
+      </view>
+    </view>
+    <view class="chat-disclaimer">AI 内容仅供参考，不能代替兽医诊断</view>
+  </view>
 </view>
 
 <view wx:if="{{showChatPetPicker}}" class="sheet-mask" bindtap="closeChatPetPicker"></view>

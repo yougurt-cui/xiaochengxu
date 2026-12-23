@@ -47,7 +47,14 @@ Page({
       fail: () => wx.showToast({ title: '复制失败，请重试', icon: 'none' }) });
   },
   onShareAppMessage() {
-    return shareCard(this.data.goods ? this.data.goods.name : '逛逛好物', `/pages/goods/detail?id=${encodeURIComponent(this._id || '')}`);
+    const { goods } = this.data;
+    const path = '/pages/goods/detail';
+    const params = { id: this._id };
+    if (!goods) return shareCard('逛逛好物', path, params);
+    const chars = Array.from(goods.name);
+    const name = chars.length > 30 ? `${chars.slice(0, 29).join('')}…` : goods.name;
+    const price = goods.price !== '' ? ` ¥${goods.price}` : '';
+    return shareCard(`${name}${price}｜${goods.merchantType || '认证商家'}`, path, params, goods.image);
   },
   onShareTimeline() { return timelineCard(this.onShareAppMessage()); },
 });

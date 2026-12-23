@@ -232,6 +232,17 @@ Page({
     this._returningFromLogin = false;
     this._account = account;
     this._bindingPet = false;
+    const trialKey = accountKey('pending-trial-question');
+    const trialQuestion = wx.getStorageSync(trialKey);
+    if (typeof trialQuestion === 'string' && trialQuestion) {
+      wx.removeStorageSync(trialKey);
+      const draft = this.data.inputMessage || '';
+      if (!draft.includes(trialQuestion)) {
+        const inputMessage = [trialQuestion, draft].filter(Boolean).join('\n');
+        if (inputMessage.length <= 4000) this.setData({ inputMessage });
+        else wx.showToast({ title: '草稿过长，已保留原文，未添加试吃问题', icon: 'none' });
+      }
+    }
     const goodsQuestionKey = accountKey('pending-goods-question');
     const goodsQuestion = wx.getStorageSync(goodsQuestionKey);
     if (typeof goodsQuestion === 'string' && goodsQuestion && !this.data.sending) {

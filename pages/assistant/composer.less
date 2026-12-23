@@ -1,0 +1,119 @@
+// The dock stays in the page flex column so attachments and extra lines grow upward.
+.chat-input-dock {
+  flex: none;
+  padding: 28rpx 37rpx 14rpx;
+}
+.chat-input-box {
+  padding: 12px 8px 3px;
+  border-radius: 20px;
+  background: @colors-surface;
+  box-shadow: @welcome-shadow;
+}
+.chat-textarea,
+.composer-placeholder {
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 400;
+  padding: 0;
+}
+.chat-textarea {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  height: 21px;
+  min-height: 21px;
+  max-height: 84px;
+  color: #302944;
+}
+.composer-placeholder { color: #9996a9; }
+.composer-toolbar,
+.input-actions,
+.send-disc {
+  display: flex;
+  align-items: center;
+}
+.composer-toolbar {
+  justify-content: space-between;
+  margin-top: 3px;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0;
+    margin: 0;
+    line-height: 1;
+  }
+  // WeChat supplies a gray rectangular background for native disabled buttons.
+  button, button[disabled] {
+    background: transparent !important;
+    border: 0;
+    box-shadow: none;
+  }
+  .composer-pet-select {
+    width: 44px;
+    justify-content: flex-start;
+    padding-left: 6px;
+  }
+}
+.composer-pet-icon { width: 20px; height: 20px; }
+.input-actions {
+  flex: none;
+  // Keep separate touch regions, with extra hit space on the outside edges.
+  button { width: 30px; }
+  button:first-child { width: 40px; padding-left: 10px; }
+  .send-button { width: 38px; padding-right: 4px; }
+  image { width: 20px; height: 20px; }
+  .send-arrow { width: 10px; height: 12px; }
+}
+.send-disc {
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #7056e3;
+}
+.send-button[disabled] .send-disc { background: #d9d4f6; }
+.stop-generating-icon { width: 9px; height: 9px; border-radius: 2px; background: @colors-inverse; }
+.composer-images { display: flex; gap: 16px; margin: 0 8px 8px; }
+.composer-image {
+  position: relative;
+  width: 64px;
+  height: 64px;
+
+  > image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    background: @colors-surfaceMuted;
+  }
+}
+.composer-image-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid @colors-inverse;
+  border-radius: 50%;
+  background: #39374b;
+  image { width: 12px; height: 12px; }
+}
+.chat-disclaimer {
+  padding-top: 13rpx;
+  text-align: center;
+  font-size: 19rpx;
+  line-height: 28rpx;
+  color: #9e8ca5;
+}

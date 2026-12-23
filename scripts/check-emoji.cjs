@@ -72,7 +72,8 @@ async function run() {
     saveImageToPhotosAlbum: args => { albumCalls.push(args.filePath); if (albumCalls.length === failSave) args.fail(new Error('save failed')); else args.success({}); },
   });
   vm.runInNewContext(read('pages/guzi/emoji.js'), { playMenu, wx, Page: p => { definition = p; },
-    accountKey: key => `${key}:${account}`, requireSession: () => true, shareCard() {}, MAX_PHOTO_BYTES: 1e7,
+    accountKey: key => `${key}:${account}`, requireSession: () => true, mediaUrl: context.mediaUrl,
+    shareCard: vm.runInNewContext(read('utils/share.js') + '; shareCard'), MAX_PHOTO_BYTES: 1e7,
     api: async () => ({ badge_styles: [{ id: 'felt', name: '毛毡' }, { id: 'pet-new-year', name: '宠物拜年表情包' }, { id: 'pet-attitude', name: '毛孩子有脾气' }] }),
     createGeneration: args => { calls++; assert.equal(args.output, 'emoji'); assert.equal(args.withCaption, false); return { promise: new Promise(r => { resolveTask = r; }), cancel() {} }; },
   });
@@ -106,6 +107,44 @@ async function run() {
   assert.equal(page.data.results.length, 9); assert.equal(page.data.savedCount, 9);
   assert.equal(page.data.withCaption, false);
   assert.ok(page.data.results[0].imagePath.startsWith('https://'), 'restore uses stable URLs, not expired temp files');
+  const urls = items.map((_, i) => context.mediaUrl('/api/miniprogram/moment-images/' + String(i).repeat(32)));
+  page.data.results = urls.map(pngUrl => ({ pngUrl, saved: true, imagePath: 'private-temp.png' }));
+  const card = page.onShareAppMessage();
+  assert.equal(card.imageUrl, urls[0]);
+  assert.ok(card.path.startsWith('/pages/guzi/emoji?pack='));
+  assert.doesNotMatch(card.path, /private-temp|crop.jpg|alice/);
+  const open = options => {
+    const instance = { ...definition, data: structuredClone(definition.data), setData: page.setData };
+    instance.onLoad(options); instance.onShow();
+    return instance;
+  };
+  account = 'friend';
+  const draft = { photoPath: 'friend.jpg', state: 'success', results: page.data.results };
+  storage.set('pet-emoji:friend', draft);
+  const shared = open(Object.fromEntries(new URLSearchParams(card.path.split('?')[1])));
+  assert.equal(shared.data.state, 'success');
+  assert.equal(shared.data.styleId, 'pet-new-year');
+  assert.equal(shared.data.savedCount, 0);
+  assert.equal(shared.onShareAppMessage().path, card.path);
+  const download = wx.downloadFile;
+  const fetched = [];
+  wx.downloadFile = args => { fetched.push(args.url); args.success({ statusCode: 200, tempFilePath: '/tmp/shared.png' }); };
+  shared.showPreview({ currentTarget: { dataset: { index: 0 } } });
+  await shared.saveCurrent(); assert.equal(shared.data.savedCount, 1);
+  shared.closePreview(); await shared.saveAll();
+  assert.deepEqual(fetched, urls);
+  assert.equal(shared.data.savedCount, 9);
+  wx.downloadFile = download;
+  let destination;
+  wx.navigateTo = args => { destination = args.url; };
+  shared.startMaking();
+  assert.equal(destination, '/pages/guzi/emoji?create=1');
+  const maker = open({ create: '1' });
+  assert.equal(maker.data.state, 'editing');
+  assert.equal(maker.data.photoPath, '');
+  maker.onUnload(); shared.onUnload();
+  assert.equal(open({ pack: 'https://foreign.invalid' }).data.state, 'invalid');
+  assert.equal(storage.get('pet-emoji:friend'), draft);
   account = 'bob'; page.onShow(); assert.equal(page.data.results.length, 0);
   assert.equal(page.data.photoPath, '');
   page._account = 'pet-emoji:guest'; page.data.state = 'editing'; page.data.photoPath = 'guest-crop.jpg';

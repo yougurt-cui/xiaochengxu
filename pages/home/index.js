@@ -52,6 +52,13 @@ Page({
     recordTitle: '记一下',
     showRecord: false,
     showGuziIntro: false,
+    showTrialBinding: false,
+    experiences: [
+      { id: 'certificate', label: '领证书', reward: '免费领徽章' },
+      { id: 'emoji', label: '玩表情包', reward: '免费领贴纸' },
+      { id: 'guzi', label: '做谷子', reward: '现场 DIY 徽章' },
+      { id: 'trial', label: '领试吃', reward: '测粮适配后领取' },
+    ],
     deviceCount: 0, deviceLoading: false, deviceError: '',
     form: { water: '', food: '', litter: '', litterShape: '' },
   },
@@ -65,6 +72,14 @@ Page({
     this.loadFeed();
   },
   onShow() {
+    if (this._trialPetSaved) {
+      const savedAccount = this._trialPetSaved;
+      this._trialPetSaved = null;
+      if (savedAccount === accountKey('home')) {
+        this.askTrialQuestion();
+        return;
+      }
+    }
     this.showGuziIntroIfNeeded();
     syncModalTabBar(this);
     this.loadMerchantIdentity();
@@ -85,7 +100,7 @@ Page({
     const store = loadStore();
     cachePetList(store.pets || (store.pet ? [store.pet] : []));
     this.refreshData();
-    this.syncPets();
+    this._petSync = this.syncPets();
     const reminderAccount = accountKey('reminders');
     refreshCloudReminders()
       .then(() => {
@@ -103,9 +118,11 @@ Page({
   async syncPets() {
     if (!hasSession()) return;
     const account = accountKey('home');
+    const version = (this._petSyncVersion || 0) + 1;
+    this._petSyncVersion = version;
     try {
       const r = await api('/cat-profiles');
-      if (account !== accountKey('home')) return;
+      if (version !== this._petSyncVersion || account !== accountKey('home')) return;
       cachePetList((r.items || []).map(mapPet));
       this.refreshData();
     } catch (_) {
@@ -396,11 +413,78 @@ Page({
     setModalData(this, { showGuziIntro: false });
   },
   stopIntroTouchMove() {},
+  openExperience(event) {
+    const { id } = event.currentTarget.dataset;
+    if (id === 'guzi') return this.openGuzi();
+    if (id === 'trial') return this.openTrial();
+    if (this.data.showGuziIntro) this.closeGuziIntro();
+    if (id === 'emoji') return this.openEmoji();
+    if (id === 'certificate') {
+      wx.navigateTo({
+        url: '/pages/pet-space/certificate',
+        fail: () => wx.showToast({ title: '证书页面打开失败，请重试', icon: 'none' }),
+      });
+    }
+  },
+  async openTrial() {
+    if (this._checkingTrial || this._openingTrial) return;
+    const fromIntro = this.data.showGuziIntro;
+    // Allow a cold-start profile refresh to finish without blocking offline visitors.
+    const sync = this._petSync;
+    if (sync && !currentPet()?.id) {
+      this._checkingTrial = true;
+      let timer;
+      try {
+        await Promise.race([sync, new Promise(resolve => { timer = setTimeout(resolve, 1200); })]);
+      } finally {
+        clearTimeout(timer);
+        this._checkingTrial = false;
+      }
+      if (sync !== this._petSync || (fromIntro && !this.data.showGuziIntro)) return;
+    }
+    if (this.data.showGuziIntro) this.closeGuziIntro();
+    if (currentPet()?.id) return this.askTrialQuestion();
+    setModalData(this, { showTrialBinding: true });
+  },
+  bindTrialPet() {
+    if (!this.data.showTrialBinding) return;
+    if (currentPet()?.id) return this.askTrialQuestion();
+    setModalData(this, { showTrialBinding: false });
+    wx.navigateTo({
+      url: '/pages/pet-space/pet-edit?mode=create',
+      events: { petSaved: () => { this._trialPetSaved = accountKey('home'); } },
+      fail: () => {
+        setModalData(this, { showTrialBinding: true });
+        wx.showToast({ title: '档案打开失败，请重试', icon: 'none' });
+      },
+    });
+  },
+  askTrialQuestion() {
+    if (this._openingTrial) return;
+    this._openingTrial = true;
+    setModalData(this, { showTrialBinding: false });
+    const key = accountKey('pending-trial-question');
+    try {
+      wx.setStorageSync(key, '帮我对比常吃的粮食和试用粮区别');
+    } catch (_) {
+      this._openingTrial = false;
+      wx.showToast({ title: '问题预填失败，请重试', icon: 'none' });
+      return;
+    }
+    wx.switchTab({
+      url: '/pages/assistant/index',
+      fail: () => {
+        wx.removeStorageSync(key);
+        wx.showToast({ title: '管家打开失败，请重试', icon: 'none' });
+      },
+      complete: () => { this._openingTrial = false; },
+    });
+  },
   openEmoji() {
     wx.navigateTo({ url: '/pages/guzi/emoji', fail: () => wx.showToast({ title: '表情包页面打开失败，请重试', icon: 'none' }) });
   },
   openGuzi() {
-    this.closeGuziIntro();
+    if (this.data.showGuziIntro) this.closeGuziIntro();
     wx.navigateTo({ url: '/pages/guzi/index', fail: () => wx.showToast({ title: '活动页面打开失败，请重试', icon: 'none' }) });
   },
   goRelease() {
@@ -504,6 +588,8 @@ Page({
     setModalData(this, { showRecord: false });
   },
   onHide() {
+    this._petSync = null;
+    this._petSyncVersion = (this._petSyncVersion || 0) + 1;
     this.closeSortMenu();
     this.closeSheet();
   },

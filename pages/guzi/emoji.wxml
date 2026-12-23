@@ -64,13 +64,15 @@
       </view>
       <text class="emoji-hint">点开大图，左右滑动</text>
     </block>
+    <view wx:elif="{{state === 'invalid'}}" class="emoji-title">分享链接不完整，请好友重新分享</view>
     <block wx:else>
       <view class="emoji-title">这次没生成成功</view><view class="emoji-error">{{error}}</view><image src="{{photoPath}}" class="retained-photo" mode="aspectFill" /><text class="emoji-hint">照片和风格已保留</text>
     </block>
   </view>
   <view wx:if="{{state !== 'editing'}}" class="emoji-footer">
     <block wx:if="{{state === 'generating'}}"><button class="primary" disabled>生成中</button><text class="footer-hint emoji-hint">离开后可继续查看</text></block>
-    <block wx:elif="{{state === 'success'}}"><button class="primary" bindtap="saveAll" loading="{{saving}}" disabled="{{saving || savedCount === 9}}">{{saving ? saveLabel : savedCount === 9 ? '已保存全部 9 张' : savedCount ? '继续保存剩余 ' + (9 - savedCount) + ' 张' : '保存全部 9 张'}}</button><button class="text-action" bindtap="editAgain" disabled="{{saving}}">再做一组</button></block>
+    <block wx:elif="{{state === 'success'}}"><button class="primary" bindtap="saveAll" loading="{{saving}}" disabled="{{saving || savedCount === 9}}">{{saving ? saveLabel : savedCount === 9 ? '已保存全部 9 张' : savedCount ? '继续保存剩余 ' + (9 - savedCount) + ' 张' : '保存全部 9 张'}}</button><button class="text-action" bindtap="startMaking" disabled="{{saving}}">我也要做</button></block>
+    <button wx:elif="{{state === 'invalid'}}" class="primary" bindtap="startMaking">我也要做</button>
     <block wx:else><button class="primary" bindtap="generate">继续 / 重试</button><button class="text-action" bindtap="editAgain">修改照片或风格</button></block>
   </view>
   <view wx:if="{{activeIndex >= 0}}" class="emoji-preview">

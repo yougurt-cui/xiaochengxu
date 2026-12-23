@@ -19,16 +19,16 @@
 }
 .welcome-hero {
   position: relative;
-  height: 448rpx;
+  height: 388rpx;
   margin: 0 -37rpx;
   color: @welcome-ink;
 }
 .welcome-pets {
   position: absolute;
   top: -7rpx;
-  left: 99rpx;
-  width: 552rpx;
-  height: 362rpx;
+  left: 143rpx;
+  width: 464rpx;
+  height: 304rpx;
 }
 .welcome-hero .welcome-history {
   position: absolute;
@@ -50,7 +50,7 @@
 }
 .welcome-hero .welcome-copy {
   position: absolute;
-  top: 317rpx;
+  top: 257rpx;
   left: 0;
   right: 0;
   text-align: center;
@@ -131,79 +131,6 @@
 .welcome-suggestions .quick-prompts text { margin: 0; color: inherit; }
 .welcome-suggestions .quick-prompts .suggestion-arrow { flex-shrink: 0; color: #82758e; font-size: 30rpx; line-height: 34rpx; }
 .welcome-pressed { opacity: 0.75; transform: translateY(2rpx); }
-
-.chat-layout .chat-input-dock {
-  padding: 28rpx 37rpx 14rpx;
-  background: transparent;
-}
-.chat-layout .chat-input-box {
-  padding: 19rpx 15rpx;
-  border-radius: 45rpx;
-  box-shadow: @welcome-shadow;
-}
-.composer-row { display: flex; align-items: center; gap: 7.5rpx; min-height: 82rpx; }
-.chat-layout .chat-textarea {
-  flex: 1;
-  min-width: 0;
-  width: 0;
-  height: 43rpx;
-  min-height: 43rpx;
-  max-height: 172rpx;
-  padding: 0;
-  margin: 0;
-  box-sizing: border-box;
-  font-family: inherit;
-  font-size: 26rpx;
-  font-weight: 400;
-  line-height: 43rpx;
-  color: @welcome-ink;
-}
-// Native textarea placeholders do not consistently inherit the input's line metrics.
-.composer-placeholder {
-  padding: 0;
-  margin: 0;
-  font-family: inherit;
-  font-size: 26rpx;
-  font-weight: 400;
-  line-height: 43rpx;
-  color: @welcome-muted;
-}
-.composer-camera,
-.composer-voice {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 82rpx;
-  height: 82rpx;
-  padding: 0;
-  margin: 0;
-  background: transparent;
-}
-.composer-camera image,
-.composer-voice image { width: 36rpx; height: 36rpx; }
-.chat-layout .input-actions { gap: 7.5rpx; margin: 0; min-height: 82rpx; flex-shrink: 0; }
-.chat-layout .input-actions button.send-button { width: 60rpx; min-width: 60rpx; height: 60rpx; background: @welcome-primary; }
-.chat-layout .input-actions button.send-button[disabled] { opacity: 0.35; }
-.chat-layout .send-button::before { display: none; }
-.send-arrow { width: 20rpx; height: 24rpx; }
-.stop-generating-icon { width: 22rpx; height: 22rpx; border-radius: 4rpx; background: @colors-inverse; }
-.chat-layout .chat-disclaimer { padding-top: 13rpx; font-size: 19rpx; line-height: 28rpx; color: #9e8ca5; }
-.composer-pet-select {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  width: fit-content;
-  max-width: 100%;
-  margin: 14rpx 0 0;
-  padding: 4rpx 12rpx;
-  border-radius: @radius-pill;
-  font-size: 22rpx;
-  line-height: 32rpx;
-  background: @colors-primarySoft;
-  color: @colors-primaryText;
-}
-.composer-pet-select text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 // Fit all three suggestions above the composer on shorter devices.
 .compact-welcome {

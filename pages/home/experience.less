@@ -1,0 +1,111 @@
+// 402px design: 362 × 78 shortcut strip, four equal touch targets.
+.experience-bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  height: 146rpx;
+  padding: 0 9rpx;
+  overflow: hidden;
+  border-radius: 34rpx;
+  background: #f1dafa;
+}
+.experience-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.experience-bar button, .experience-mask button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  line-height: 1.2;
+  background: transparent;
+  &::after { border: 0; }
+}
+.experience-bar .experience-entry { position: relative; flex: 1; flex-direction: column; height: 100%; padding-bottom: 10rpx; box-sizing: border-box; }
+.experience-icon { width: 97rpx; height: 97rpx; }
+.experience-label { width: 128rpx; height: 37rpx; }
+.experience-pressed { opacity: .78; transform: scale(.97); }
+.header-collapsed .experience-bar { margin-top: 18rpx; }
+
+.experience-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 9, 30, .68);
+}
+// Scale the entire poster with the shorter available dimension on compact phones.
+.experience-stack { width: 656rpx; max-width: 49vh; font-size: 29.85rpx; color: #190e28; text-align: center; font-weight: 900; }
+.experience-card {
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: .65em .5em .85em;
+  border: .17em solid #190e28;
+  border-radius: 1.62em;
+  background: #edb9fc;
+  box-shadow: 0 .31em #190e28;
+}
+.experience-brand { font-size: .875em; line-height: 1.35; }
+.experience-heading {
+  position: relative;
+  z-index: 1;
+  color: white;
+  font-size: 1.81em;
+  line-height: 1.65;
+  white-space: nowrap;
+  text-shadow: -.075em -.075em #190e28, .075em -.075em #190e28, -.075em .075em #190e28, .075em .075em #190e28, 0 .16em #190e28;
+  text { color: #ffeb24; }
+}
+.experience-hero { display: block; width: 110%; margin: -.1em -5% 0; height: 9em; }
+.experience-ribbon {
+  position: relative;
+  width: 72%;
+  margin: -1.9em auto .7em;
+  border: .14em solid #190e28;
+  border-radius: 2em;
+  background: #ffeb24;
+  font-size: .94em;
+  line-height: 2;
+  box-shadow: 0 .13em #190e28;
+}
+.experience-grid { display: flex; flex-wrap: wrap; justify-content: space-between; row-gap: .52em; }
+.experience-grid .experience-tile {
+  flex-direction: column;
+  width: 48.8%;
+  height: 9.45em;
+  box-sizing: border-box;
+  border: .16em solid #190e28;
+  border-radius: 1.05em;
+  background: white;
+  box-shadow: 0 .18em #190e28;
+  font-size: inherit;
+  font-weight: 900;
+  color: #190e28;
+}
+.experience-gift { width: 4.65em; height: 4.8em; border-radius: .6em; }
+.experience-name { color: #133fb9; font-size: 1.44em; line-height: 1.35; }
+.experience-reward { font-size: .875em; line-height: 1.6; }
+.experience-mask .experience-close {
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  margin: 44rpx auto 0;
+  border: 3rpx solid white;
+  border-radius: 50%;
+}
+@media (min-aspect-ratio: 56/100) {
+  .experience-stack { font-size: 2.22vh; }
+}
+.trial-mask { background: rgba(0,0,0,.5); }
+.trial-dialog { width: 598rpx; overflow: hidden; border-radius: 30rpx; background: white; text-align: center; }
+.trial-heading { margin: 46rpx 0 30rpx; color: #24222d; font-weight: 700; font-size: 34rpx; line-height: 50rpx; }
+.trial-body { margin-bottom: 38rpx; color: #666470; font-size: 28rpx; line-height: 43rpx; }
+.trial-actions {
+  display: flex;
+  border-top: 1px solid #ecebf0;
+  button { flex: 1; height: 102rpx; min-height: 44px; border-radius: 0; font-size: 30rpx; font-weight: 500; color: #42404c; }
+  .trial-bind { border-left: 1px solid #ecebf0; font-weight: 700; color: #7056d9; }
+}

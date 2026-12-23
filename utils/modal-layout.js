@@ -2,6 +2,7 @@
 const modalKeys = [
   'showRecord',
   'showGuziIntro',
+  'showTrialBinding',
   'showDevices',
   'showFoodSheet',
   'showSymptomSheet',

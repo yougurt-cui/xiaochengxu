@@ -1,9 +1,12 @@
 import { playMenu } from './play-menu';
 import { createGeneration, MAX_PHOTO_BYTES } from './generation';
-import { api, requireSession } from '../../api/miniprogram';
+import { api, mediaUrl, requireSession } from '../../api/miniprogram';
 import { accountKey } from '../../utils/pet-store';
 import { shareCard } from '../../utils/share';
 
+const EMOJI_PAGE = '/pages/guzi/emoji';
+const IMAGE_PATH = '/api/miniprogram/moment-images/';
+const PACK_PATTERN = /^[0-9a-f]{32}(?:\.[0-9a-f]{32}){8}$/;
 const NEW_YEAR = 'pet-new-year';
 const STYLE_ID = 'pet-attitude';
 Page({
@@ -15,9 +18,36 @@ Page({
     results: [], savedCount: 0, activeIndex: -1, animated: false, saving: false,
     error: '', generationLabel: '可爱正在赶来…', saveLabel: '',
   },
-  onLoad() { this._alive = true; this._account = accountKey('pet-emoji'); this.restore(); this.loadStyles(); },
+  onLoad(options = {}) {
+    this._alive = true;
+    this._account = accountKey('pet-emoji');
+    if (options.pack !== undefined) {
+      this._shared = true;
+      if (!PACK_PATTERN.test(options.pack)) {
+        this.setData({ state: 'invalid' });
+        return;
+      }
+      const results = options.pack.split('.').map(id => {
+        const pngUrl = mediaUrl(IMAGE_PATH + id);
+        return { pngUrl, imagePath: pngUrl, saved: false };
+      });
+      this.setData({ state: 'success', results, styleId: options.style === NEW_YEAR ? NEW_YEAR : STYLE_ID });
+      return;
+    }
+    this._fresh = options.create === '1';
+    if (!this._fresh) this.restore();
+    this.loadStyles();
+  },
   onShow() {
     const account = accountKey('pet-emoji');
+    if (this._shared) {
+      if (this._account !== account) {
+        this._account = account;
+        this.setData({ results: this.data.results.map(item => ({ ...item, saved: false })), savedCount: 0, saving: false });
+      }
+      if (this._albumSettingsReturn) this._albumSettingsReturn();
+      return;
+    }
     if (this._account !== account) {
       const draft = this._account === 'pet-emoji:guest' && this.data.state === 'editing' && !this.data.results.length
         ? { photoPath: this.data.photoPath, originalPath: this.data.originalPath, styleId: this.data.styleId, withCaption: this.data.withCaption } : null;
@@ -36,10 +66,20 @@ Page({
     if (this._task) this._task.cancel();
     if (this._albumSettingsReturn) this._albumSettingsReturn();
   },
-  onShareAppMessage() { return shareCard('让毛孩子替你说，生成专属表情包', '/pages/guzi/emoji'); },
+  onShareAppMessage() {
+    const { state, results, styleId } = this.data;
+    if (state === 'success' && results.length === 9) {
+      const prefix = mediaUrl(IMAGE_PATH);
+      const pack = results.map(item => item.pngUrl.startsWith(prefix) ? item.pngUrl.slice(prefix.length) : '').join('.');
+      if (PACK_PATTERN.test(pack)) {
+        return shareCard('今天的聊天，它包了！送你 9 张宠物表情包', EMOJI_PAGE, { pack, style: styleId }, results[0].pngUrl);
+      }
+    }
+    return shareCard('让毛孩子替你说，生成专属表情包', EMOJI_PAGE);
+  },
   isCurrent(account) { return this._alive && this._account === account && accountKey('pet-emoji') === account; },
   persist() {
-    if (!this.isCurrent(this._account)) return;
+    if (this._shared || (this._fresh && !this.data.photoPath) || !this.isCurrent(this._account)) return;
     const { photoPath, originalPath, state, results, styleId, withCaption } = this.data;
     try { wx.setStorageSync(this._account, { photoPath, originalPath, state, styleId, withCaption, results: results.map(item => ({ ...item, imagePath: item.pngUrl })) }); } catch (_) { /* Current page remains usable if storage is full. */ }
   },
@@ -127,6 +167,11 @@ Page({
     if (item.imagePath !== item.pngUrl) this.setData({ [`results[${index}].imagePath`]: item.pngUrl });
     else wx.showToast({ title: '图片加载失败，请检查网络', icon: 'none' });
   },
+  startMaking() {
+    if (this.data.saving) return;
+    if (!this._shared) return this.editAgain();
+    wx.navigateTo({ url: EMOJI_PAGE + '?create=1' });
+  },
   async editAgain() {
     if (this.data.saving || this._task) return;
     if (this.data.results.some(item => !item.saved)) {
@@ -136,6 +181,7 @@ Page({
     this.setData({ state: 'editing', activeIndex: -1, error: '' }); this.persist();
   },
   updateLeaveAlert() {
+    if (this._shared) return;
     if (this.data.results.some(item => !item.saved)) {
       if (wx.enableAlertBeforeUnload) wx.enableAlertBeforeUnload({ message: '还有表情包未保存，确定离开吗？' });
     } else if (wx.disableAlertBeforeUnload) wx.disableAlertBeforeUnload();
@@ -143,7 +189,7 @@ Page({
   async leavePage() {
     if (this.data.activeIndex >= 0) return this.closePreview();
     if (this.data.saving) return;
-    if (this.data.results.some(item => !item.saved)) {
+    if (!this._shared && this.data.results.some(item => !item.saved)) {
       const leave = await new Promise(resolve => wx.showModal({ title: '还有表情包未保存', content: '确定离开吗？', confirmText: '仍然离开', cancelText: '留下保存', success: r => resolve(r.confirm), fail: () => resolve(false) }));
       if (!leave || !this._alive) return;
     }

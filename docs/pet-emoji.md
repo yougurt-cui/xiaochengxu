@@ -1,6 +1,6 @@
 # 宠物表情包
 
-首页内容区 Tab 上方 banner → `/pages/guzi/emoji`，复用谷子子包及 `/pages/guzi/crop` 的 1:1 裁切。页面使用原有 page-header 和谷子活动视觉规范。首页使用确认的透明整图 `static/activity/emoji-banner.png`（1206×288，显示比例 402:96），整张 banner 点击进入功能页。
+首页四入口通栏或活动弹层中的「玩表情包」 → `/pages/guzi/emoji`，复用谷子子包及 `/pages/guzi/crop` 的 1:1 裁切。通栏使用 `static/activity/experience/` 的独立图标和白描边标题，每个按钮单独响应点击。
 
 ## 接口
 

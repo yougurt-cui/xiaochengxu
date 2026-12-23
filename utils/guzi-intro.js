@@ -1,5 +1,5 @@
 // Campaign-scoped and device-local: changing accounts must not repeat the popup.
-const STORAGE_KEY = 'activity:guzi-diy-2026:intro-dismissed';
+const STORAGE_KEY = 'activity:pet-experience-2026:intro-dismissed';
 let dismissedThisSession = false;
 
 export function shouldShowGuziIntro() {
